@@ -1,0 +1,22 @@
+#!/bin/bash
+# Nightly run on Cannon (FASRC), started by scrontab (see cannon/README.md). Any extra arguments go to nightly.py,
+# e.g. `cannon/nightly.sh --dry-run`.
+set -euo pipefail
+
+REPO=${REPO:-$HOME/code/roman-tns-spectra}
+SLITLESS=${SLITLESS:-$HOME/code/roman-slitless}
+BRANCH=${BRANCH:-nightly}
+ENVFILE=${ENVFILE:-$HOME/.config/roman-tns/tns.env}   # TNS_BOT_ID, TNS_BOT_NAME, TNS_API_KEY; chmod 600
+
+[ -r "$ENVFILE" ] || { echo "missing $ENVFILE" >&2; exit 1; }
+set -a; source "$ENVFILE"; set +a
+
+echo "== $(date -u '+%F %T UTC') on $(hostname), job ${SLURM_JOB_ID:-none}"
+git -C "$SLITLESS" pull -q --ff-only
+cd "$REPO"
+git checkout -q "$BRANCH"
+git pull -q --ff-only
+
+# each object uses 4 download threads; run CPUS/4 objects at a time
+JOBS=$(( ${SLURM_CPUS_PER_TASK:-8} / 4 )); [ "$JOBS" -ge 1 ] || JOBS=1
+"$SLITLESS/.venv/bin/python" nightly.py --jobs "$JOBS" --push "$@"

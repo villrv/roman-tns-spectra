@@ -1,0 +1,10 @@
+# Paste into `scrontab -e` on a Cannon login node. scrontab does not expand $HOME: replace /n/home_dir with
+# the output of `echo $HOME`. Times are in the cluster's local time (US/Eastern).
+#SCRON -p shared
+#SCRON -t 04:00:00
+#SCRON -c 8
+#SCRON --mem=16G
+#SCRON -J roman-tns-nightly
+#SCRON -o /n/home_dir/logs/roman-tns-nightly-%j.out
+#SCRON --mail-type=FAIL
+0 4 * * * /n/home_dir/code/roman-tns-spectra/cannon/nightly.sh
