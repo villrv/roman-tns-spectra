@@ -1,0 +1,89 @@
+{
+ "name": "2022gsx",
+ "ra": 256.017725475,
+ "dec": 56.17840065,
+ "mode": "host",
+ "requested": [
+  "r0102206086001001001_0001_wfi03_grism",
+  "r0102206086001002001_0001_wfi03_grism",
+  "r0102206123001001001_0001_wfi03_prism",
+  "r0102206123001002001_0001_wfi03_prism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 256.0179238968292,
+  "center_dec": 56.17899488889105,
+  "center_offset_arcsec": 2.175894296888437,
+  "size_px": 87.50934162539781,
+  "center_image": "r0102206134001002001_0001_wfi03_f158"
+ },
+ "frames": [
+  {
+   "obs_id": "r0102206086001002001_0001_wfi03_grism",
+   "element": "GRISM",
+   "detector": "WFI03",
+   "mjd_mid": 61318.017456336805,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 2683.4638963847665,
+   "y_direct": 741.1341689689841,
+   "trace_dx": -22.350499476298747,
+   "trace_tilt": -0.013621709021184016,
+   "trace_shift": 0.3500000000000023,
+   "trace_refined_bands": 62,
+   "trace_snr": 242.00052299505066,
+   "wavelength_from": "blue edge",
+   "y_blue": 299.34452112625013,
+   "y_red": 1231.9457921840537,
+   "stretch": 1.1010640744484104,
+   "y_blue_geometry": 284.3093219675575,
+   "y_red_geometry": 1216.910593025361,
+   "geometry": {
+    "dx": {
+     "n": 11,
+     "rms": 0.7596
+    },
+    "tilt": {
+     "n": 11,
+     "rms": 0.0002
+    },
+    "blue": {
+     "n": 3,
+     "rms": 1.1402
+    },
+    "red": {
+     "n": 3,
+     "rms": 3.0261
+    }
+   },
+   "nstars_profile": 0,
+   "doubling": {
+    "n": 15,
+    "second": 0.12112046033143997,
+    "offset": 3,
+    "width": 1.7630320747675108
+   },
+   "tie": {
+    "dJ": 0.6592975871657094,
+    "dH": 0.6213108383240886,
+    "eJ": 0.0255033209639618,
+    "eH": 0.04272472419960232,
+    "n": 6,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -87,
+    87
+   ],
+   "host_profile_sum": 13.345756964196713
+  }
+ ],
+ "failed": {
+  "r0102206086001001001_0001_wfi03_grism": "extract: the star geometry has no blue, red plane to place the target's trace",
+  "r0102206123001001001_0001_wfi03_prism": "extract: none of the 1 star traces is isolated (a doubled or crowded frame?)",
+  "r0102206123001002001_0001_wfi03_prism": "extract: the star geometry has no edge planes"
+ }
+}
