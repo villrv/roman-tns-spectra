@@ -1,6 +1,6 @@
 import { fmt, getJSON, el } from "./common.js";
 
-const state = { q: "", mode: "", elem: "", hasSpec: true, classified: false, sort: "phase_min", asc: true };
+const state = { q: "", mode: "", elem: "", hasSpec: true, classified: false, roman: false, sort: "phase_min", asc: true };
 let objects = [];
 
 const bestSnr = (o, kind) => Math.max(0, ...Object.values(o.spectra || {}).map((d) => d[kind] || 0));
@@ -13,6 +13,7 @@ function tiles(meta) {
     ["Extracted so far", meta.n_done],
     ["With a spectrum", meta.n_spectra],
     ["With a host spectrum", withHost],
+    ["Discovered by Roman", meta.n_roman ?? objects.filter((o) => o.roman).length],
   ];
   document.getElementById("tiles").replaceChildren(...t.map(([k, v]) => el("div", { class: "tile" }, el("div", { class: "k" }, k), el("div", { class: "v" }, String(v)))));
   document.getElementById("built").textContent = ` Built ${meta.built}.`;
@@ -34,11 +35,12 @@ function snrCell(o) {
 function render() {
   const q = state.q.toLowerCase();
   let rows = objects.filter((o) =>
-    (!q || [o.name, o.type, o.internal_names, o.group].join(" ").toLowerCase().includes(q)) &&
+    (!q || [o.name, o.type, o.internal_names, o.group, o.roman ? "roman " + o.roman.internal_name : ""].join(" ").toLowerCase().includes(q)) &&
     (!state.mode || o.mode === state.mode) &&
     (!state.elem || (state.elem === "PRISM" ? o.n_prism : o.n_grism) > 0) &&
     (!state.hasSpec || Object.keys(o.spectra || {}).length) &&
-    (!state.classified || o.type));
+    (!state.classified || o.type) &&
+    (!state.roman || o.roman));
   const k = state.sort, dir = state.asc ? 1 : -1;
   rows.sort((a, b) => {
     const va = sortVal(a, k), vb = sortVal(b, k);
@@ -48,9 +50,9 @@ function render() {
   });
   const tb = document.querySelector("#tbl tbody");
   tb.replaceChildren(...rows.map((o) => {
-    const tr = el("tr", { onclick: () => (location.href = `object.html?name=${encodeURIComponent(o.name)}`) });
+    const tr = el("tr", { class: o.roman ? "roman" : "", onclick: () => (location.href = `object.html?name=${encodeURIComponent(o.name)}`) });
     tr.innerHTML = `
-      <td><a class="name" href="object.html?name=${encodeURIComponent(o.name)}">${fmt.tnsName(o)}</a></td>
+      <td><a class="name" href="object.html?name=${encodeURIComponent(o.name)}">${fmt.tnsName(o)}</a>${o.roman ? ` <span class="pill roman" title="Discovered by Roman WFI${o.roman.internal_name ? ` (${o.roman.internal_name})` : ""}">Roman</span>` : ""}</td>
       <td>${o.type || '<span class="muted">—</span>'}</td>
       <td class="num">${fmt.z(o.z)}</td>
       <td class="hide-sm muted">${o.discdate}</td>
@@ -83,6 +85,12 @@ async function main() {
   document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
   document.getElementById("hasSpec").addEventListener("change", (e) => { state.hasSpec = e.target.checked; render(); });
   document.getElementById("classified").addEventListener("change", (e) => { state.classified = e.target.checked; render(); });
+  // Roman discoveries are mostly not extracted yet, so showing them turns the spectrum filter off
+  document.getElementById("romanOnly").addEventListener("change", (e) => {
+    state.roman = e.target.checked;
+    if (state.roman) { state.hasSpec = false; document.getElementById("hasSpec").checked = false; }
+    render();
+  });
   document.querySelectorAll("#tbl th").forEach((th) => th.addEventListener("click", () => {
     if (state.sort === th.dataset.k) state.asc = !state.asc; else { state.sort = th.dataset.k; state.asc = th.dataset.k !== "snr"; }
     render();

@@ -68,6 +68,9 @@ def main():
     tg = pd.read_csv(ROOT / "data/targets.csv")
     hp = ROOT / "data/hosts.csv"  # from associate_hosts.py (a host-association plugin), when it has been run
     hosts = pd.read_csv(hp).set_index("name") if hp.exists() else pd.DataFrame()
+    # TNS objects whose discovery instrument is Roman - WFI (TNS search, discovery_instrument=312)
+    rp = ROOT / "data/roman_discoveries.csv"
+    roman = pd.read_csv(rp, dtype=str).fillna("").set_index("name") if rp.exists() else pd.DataFrame()
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "objects").mkdir(parents=True)
@@ -82,6 +85,9 @@ def main():
                    mode=t["mode"], n_prism=t["n_prism"], n_grism=t["n_grism"],
                    phase_min=clean(round(t["phase_min"], 1)), phase_max=clean(round(t["phase_max"], 1)),
                    status="pending", host_model=False, spectra={})
+        if name in roman.index:
+            r = roman.loc[name]
+            rec["roman"] = dict(internal_name=r.internal_name, groups=r.groups, source=r.disc_source)
         if name in hosts.index:
             h = hosts.loc[name]
             h = h.iloc[0] if isinstance(h, pd.DataFrame) else h
@@ -115,7 +121,8 @@ def main():
         catalog.append(rec)
     meta = dict(built=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), n=len(catalog),
                 n_done=sum(c["status"] != "pending" for c in catalog),
-                n_spectra=sum(bool(c["spectra"]) for c in catalog))
+                n_spectra=sum(bool(c["spectra"]) for c in catalog),
+                n_roman=sum("roman" in c for c in catalog))
     (OUT / "catalog.json").write_text(json.dumps(deep(dict(meta=meta, objects=catalog)), separators=(",", ":"), allow_nan=False))
     print(f"{meta['n']} objects, {meta['n_done']} extracted, {meta['n_spectra']} with a spectrum -> {OUT}")
 

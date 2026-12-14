@@ -11,12 +11,13 @@ function header(o) {
   const h = el("div", { class: "objhead" },
     el("h2", {}, fmt.tnsName(o)),
     el("span", { class: `pill ${o.mode}` }, o.mode === "transient" ? "transient + host" : "host only"),
+    ...(o.roman ? [el("span", { class: "pill roman" }, "Roman discovery")] : []),
   );
   const facts = el("div", { class: "facts" });
   facts.innerHTML = `
     <span>Type <b>${o.type || "unclassified"}</b></span>
     <span>z <b>${fmt.z(o.z)}</b></span>
-    <span>Discovered <b>${o.discdate}</b>${o.discmag != null ? ` at <b>${(+o.discmag).toFixed(1)}</b> mag` : ""}${o.group ? ` by ${o.group}` : ""}</span>
+    <span>Discovered <b>${o.discdate}</b>${o.discmag != null ? ` at <b>${(+o.discmag).toFixed(1)}</b> mag` : ""}${o.group ? ` by ${o.group}` : ""}${o.roman ? ` · discovered by <b>Roman WFI</b>${o.roman.internal_name ? ` as <span class="mono">${o.roman.internal_name}</span>` : ""}` : ""}</span>
     <span class="mono">${hms(o.ra, o.dec)}</span>
     <span>Roman epoch <b>${fmt.phase(o.phase_min, o.phase_max)}</b></span>
     <span><a href="${tnsUrl(o.name)}" target="_blank" rel="noopener">TNS page ↗</a></span>
