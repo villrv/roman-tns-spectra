@@ -38,9 +38,10 @@ export function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
-// Rest-frame lines worth marking in the 0.75-1.9 micron range (microns, vacuum-ish).
+// Rest-frame lines worth marking (microns, vacuum-ish); Pa epsilon is dropped, it sits on [S III] 9533.
 export const LINES = [
-  ["Hα", 0.6565], ["[S II]", 0.6725], ["Ca II", 0.8542], ["Pa ε", 0.9549], ["Pa δ", 1.0052],
+  ["Hβ", 0.4863], ["[O III]", 0.5008], ["He I", 0.5877], ["Hα", 0.6565], ["[S II]", 0.6725], ["O I", 0.7774],
+  ["O I", 0.8446], ["Ca II", 0.8542], ["[S III]", 0.9071], ["[S III]", 0.9533], ["Pa δ", 1.0052],
   ["He I", 1.0833], ["Pa γ", 1.0941], ["Pa β", 1.2822], ["[Fe II]", 1.6440], ["Pa α", 1.8756],
 ];
 

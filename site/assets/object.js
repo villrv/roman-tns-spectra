@@ -60,6 +60,11 @@ function spectrumCard(o) {
   let cur = els.includes("PRISM") ? "PRISM" : els[0];
   if (o.z == null && o.host?.host_z != null) o.z = o.host.host_z; // host redshift when TNS has none
   if (o.z == null && o.fit?.reliable) o.z = o.fit.z; // our template-fit redshift when it is unambiguous
+  // Line markers: start from the best redshift we have, and let the reader type any other.
+  const tz = o.match?.transient?.best?.z, hz = o.match?.host?.z_best;
+  const [z0, zSrc] = o.z != null ? [o.z, o.match?.tns_z != null || o.fit == null ? "TNS" : "fit"]
+    : tz != null ? [tz, "SN template fit"] : hz != null ? [hz, "host fit, uncertain"] : [null, ""];
+  let zLines = z0;
   let lines = o.z != null;
   const fits = modelSeries(o);
   let showFit = fits.length > 0;
@@ -71,12 +76,22 @@ function spectrumCard(o) {
     const b = ev.target.closest("button"); if (!b) return;
     cur = b.dataset.v; segEl.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw();
   });
-  const lineChk = el("label", { class: "chk" }, el("input", { type: "checkbox", ...(lines ? { checked: "" } : {}), ...(o.z == null ? { disabled: "" } : {}) }),
-    o.z == null ? "Line markers (needs z)" : `Mark lines at z = ${fmt.z(o.z)}`);
-  lineChk.querySelector("input").addEventListener("change", (e) => { lines = e.target.checked; draw(); });
+  const zIn = el("input", { type: "number", class: "zin", step: "0.001", min: "0", max: "3", placeholder: "z",
+    "aria-label": "Redshift for line markers", ...(z0 != null ? { value: (+z0).toFixed(4) } : {}) });
+  const lineChk = el("label", { class: "chk" }, el("input", { type: "checkbox", ...(lines ? { checked: "" } : {}) }), "Mark lines at z =");
+  const zNote = el("span", { class: "muted small" }, zSrc ? `(${zSrc})` : "");
+  const box = lineChk.querySelector("input");
+  box.addEventListener("change", (e) => { lines = e.target.checked; if (lines && zLines == null) zIn.focus(); draw(); });
+  zIn.addEventListener("input", () => {
+    const v = parseFloat(zIn.value);
+    zLines = Number.isFinite(v) && v >= 0 && v < 10 ? v : null;
+    zNote.textContent = zLines == null ? "" : z0 != null && Math.abs(zLines - z0) < 5e-5 ? `(${zSrc})` : "(typed)";
+    lines = zLines != null; box.checked = lines; draw();
+  });
+  const lineCtl = el("span", { class: "zctl" }, lineChk, zIn, zNote);
   const fitChk = el("label", { class: "chk" }, el("input", { type: "checkbox", ...(showFit ? { checked: "" } : { disabled: "" }) }), "Template fit");
   fitChk.querySelector("input").addEventListener("change", (e) => { showFit = e.target.checked; draw(); });
-  bar.append(segEl, el("div", {}, lineChk, " ", fitChk));
+  bar.append(segEl, el("div", { class: "zctl" }, lineCtl, fitChk));
 
   function draw() {
     const d = sp[cur];
@@ -89,7 +104,7 @@ function spectrumCard(o) {
       if (k.length) series.push({ label: fs.label, color: css("var(--fit)"), model: true, wl: k.map((i) => fs.wl[i]), f: k.map((i) => fs.f[i]), e: k.map(() => 0) });
     }
     legend.replaceChildren(...series.map((s) => el("span", {}, el("span", { class: "sw", style: `background:${s.color}` }), s.model ? `${s.label} (dashed)` : `${s.label} · median S/N ${s.snr}`)));
-    plotSpectra(plot, series, { z: o.z, showLines: lines });
+    plotSpectra(plot, series, { z: zLines, showLines: lines && zLines != null });
   }
   const ga = o.match?.grism_align?.point || o.match?.grism_align?.host;
   const gaNote = ga ? el("p", { class: "note" }, `Grism shown as extracted. For template matching it is shifted ${ga.shift_nm > 0 ? "+" : ""}${ga.shift_nm} nm and scaled ×${ga.scale} onto the prism (${ga.source}); the grism wavelength solution is offset.`) : "";
