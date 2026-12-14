@@ -37,7 +37,7 @@ function explain(o, sp) {
   const hasHost = Object.values(sp).some((d) => d.host);
   const p = [];
   if (o.mode === "transient")
-    p.push("At least one exposure falls between 30 d before and a year after discovery, so the point-source fit at the TNS position (orange) holds the transient, with the host fitted separately (blue) where a host model was possible.");
+    p.push("At least one exposure falls between 30 d before and a year after discovery, so the point-source fit at the TNS position (crimson) holds the transient, with the host fitted separately (blue) where a host model was possible.");
   else
     p.push("Every exposure is more than a year after (or more than 30 d before) discovery, so the transient is assumed gone and only the host is shown.");
   if (!hasHost)
