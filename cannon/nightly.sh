@@ -3,10 +3,16 @@
 # e.g. `cannon/nightly.sh --dry-run`.
 set -euo pipefail
 
-REPO=${REPO:-$HOME/code/roman-tns-spectra}
-SLITLESS=${SLITLESS:-$HOME/code/roman-slitless}
+BASE=${BASE:-/n/holylabs/LABS/avillar_lab/Users/avillar/roman-tns}   # lab storage, not $HOME
+REPO=${REPO:-$BASE/roman-tns-spectra}
+SLITLESS=${SLITLESS:-$BASE/roman-slitless}
 BRANCH=${BRANCH:-nightly}
 ENVFILE=${ENVFILE:-$HOME/.config/roman-tns/tns.env}   # TNS_BOT_ID, TNS_BOT_NAME, TNS_API_KEY; chmod 600
+
+# keep every cache in lab storage too (astropy/sncosmo templates, CRDS reference files, uv)
+export XDG_CACHE_HOME=$BASE/.cache ROMAN_SLITLESS_CACHE=$BASE/.cache/roman_slitless UV_CACHE_DIR=$BASE/.uv-cache
+export MPLCONFIGDIR=$BASE/.cache/matplotlib
+mkdir -p "$XDG_CACHE_HOME/astropy" "$ROMAN_SLITLESS_CACHE" "$MPLCONFIGDIR"
 
 [ -r "$ENVFILE" ] || { echo "missing $ENVFILE" >&2; exit 1; }
 set -a; source "$ENVFILE"; set +a

@@ -14,19 +14,23 @@ Nothing heavy stays on disk: L2 frames are range-read into memory, and the TNS t
 
 ## One-time setup (on a login node)
 
+Everything lives in lab storage, not `$HOME`: `B=/n/holylabs/LABS/avillar_lab/Users/avillar/roman-tns`
+(code, environment, caches, logs). Only the TNS credentials file is in `$HOME`.
+
 ```bash
-# 1. uv, and the two repositories side by side in ~/code
-curl -LsSf https://astral.sh/uv/install.sh | sh        # installs to ~/.local/bin
-mkdir -p ~/code ~/logs && cd ~/code
-git clone -b host-spectrum git@github.com:villrv/roman-slitless.git
+B=/n/holylabs/LABS/avillar_lab/Users/avillar/roman-tns
+export UV_CACHE_DIR=$B/.uv-cache
+# 1. uv (into the lab folder) and the two repositories side by side
+mkdir -p $B/logs && python3 -m pip install --target $B/tools uv     # $B/tools/bin/uv
+cd $B && git clone -b host-spectrum git@github.com:villrv/roman-slitless.git
 git clone -b nightly git@github.com:villrv/roman-tns-spectra.git
 
 # 2. one environment for extraction, template matching and the site
-cd ~/code/roman-slitless && uv sync --extra roman --extra plot
-uv pip install --python .venv sncosmo scipy
+cd $B/roman-slitless && $B/tools/bin/uv sync --extra roman --extra plot
+$B/tools/bin/uv pip install --python .venv/bin/python sncosmo scipy
 
 # 3. EAZY host templates (not committed; see the main README)
-cd ~/code/roman-tns-spectra && mkdir -p data/templates/eazy && for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
+cd $B/roman-tns-spectra && mkdir -p data/templates/eazy && for i in 01 02 03 04 05 06 07 08 09 10 11 12; do
   curl -sfL -o data/templates/eazy/fsps_QSF_12_v3_0$i.dat \
     "https://raw.githubusercontent.com/gbrammer/eazy-photoz/master/templates/fsps_full/fsps_QSF_12_v3_0$i.dat"; done
 
@@ -42,19 +46,19 @@ a deploy key with write access (repository Settings → Deploy keys) is the narr
 
 ```bash
 # dry run on a compute node: fetch, cross-match, print the plan, change nothing
-salloc -p test -c 8 --mem=16G -t 30 && ~/code/roman-tns-spectra/cannon/nightly.sh --dry-run
+srun -p test -c 8 --mem=16G -t 30 $B/roman-tns-spectra/cannon/nightly.sh --dry-run
 
-# schedule: paste cannon/scrontab.txt into `scrontab -e`, with /n/home_dir replaced by `echo $HOME`
+# schedule: paste cannon/scrontab.txt into `scrontab -e`
 scrontab -e
 scrontab -l        # check it
 squeue --me -r     # the cron job shows as pending with its next start time
 ```
 
-Logs go to `~/logs/roman-tns-nightly-<jobid>.out`; Slurm mails on failure.
+Logs go to `$B/logs/roman-tns-nightly-<jobid>.out`; Slurm mails on failure.
 
 ## Knobs
 
 - `nightly.py --max-pending N` (default 20): objects that were never extracted, added per night on top of new ones.
 - `--max-extract N` (default 60): cap per night; the rest are listed under `deferred` and wait for the next night.
 - `--no-commit`, `--dry-run` for testing; drop `--push` in `nightly.sh` to keep commits on the cluster.
-- `REPO`, `SLITLESS`, `BRANCH`, `ENVFILE` environment variables override the paths in `nightly.sh`.
+- `BASE`, `REPO`, `SLITLESS`, `BRANCH`, `ENVFILE` environment variables override the paths in `nightly.sh`.
