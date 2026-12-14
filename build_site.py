@@ -170,7 +170,8 @@ def main():
                 t = mt.get("transient") or {}
                 fit = {}
                 if "z_best" in h:
-                    fit.update(z=rnd(h["z_best"], 4), z_lo=rnd(h["z_lo"], 4), z_hi=rnd(h["z_hi"], 4), reliable=h["reliable"])
+                    fit.update(z=rnd(h["z_best"], 4), z_lo=rnd(h["z_lo"], 4), z_hi=rnd(h["z_hi"], 4), reliable=h["reliable"],
+                               z_source=h.get("z_source", "fit"), tns_ok=h.get("tns_consistent"))
                 if "best" in t:
                     fit.update(sn=t["best"]["label"], sn_cls=t["best"]["cls"], sn_z=rnd(t["best"]["z"], 3),
                                p_cls=t["p_class"].get(t["best"]["cls"]))

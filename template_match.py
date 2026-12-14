@@ -10,7 +10,7 @@
 Writes results/<name>/match.json, which build_site.py picks up. A transient seen in more than one visit
 (visits.py) is fitted per visit at that visit's phase ("visits"); "transient" is the best visit's fit.
 
-Host: the 12 EAZY FSPS templates (data/templates/eazy/) as a non-negative combination at each z on a
+Host: at the TNS redshift when TNS has one (the free-z fit is kept as a check); otherwise the 12 EAZY FSPS templates (data/templates/eazy/) as a non-negative combination at each z on a
 log(1+z) grid; p(z) from chi^2 with the errors inflated by the best reduced chi^2 when that is > 1.
 
 Transient (mode == "transient"): within +-0.02 (1+z) of the TNS redshift when TNS has one; one SN template at a time from sncosmo (SN Ia: Hsiao, SALT3-NIR, Pierel+18
@@ -272,7 +272,9 @@ def pz_summary(z, chi2, ndof):
                 reliable=bool(dchi2_alt is not None and dchi2_alt > 9 and len(pk) == 1)), p
 
 
-def fit_host(spec, temps):
+def fit_host(spec, temps, z_fix=None):
+    """Host fit. With z_fix (the TNS redshift) the reported model and lines are at that z; the free-z p(z)
+    is still computed, as a check of the TNS value and of our wavelength scale."""
     lo, hi, f, e = (spec[k].to_numpy() for k in ("lo", "hi", "f", "e"))
     ok = np.isfinite(f) & np.isfinite(e) & (e > 0)
     lo, hi, f, e = lo[ok], hi[ok], f[ok], e[ok]
@@ -285,6 +287,16 @@ def fit_host(spec, temps):
     fwhm = LINE_FWHM[int(np.argmin(grid[int(np.argmin(chi2))]))]
     ndof = len(f) - len(temps) - len(LINE_GROUPS)
     summ, p = pz_summary(HOST_Z, chi2, ndof)
+    summ["z_source"] = "fit"
+    if z_fix is not None:
+        inflate = max(1.0, summ["chi2r"])
+        chi2_fix = np.array([solve(design(z_fix, w), f, e)[1] for w in LINE_FWHM])
+        fwhm = LINE_FWHM[int(np.argmin(chi2_fix))]
+        free = {k: summ[k] for k in ("z_best", "z_lo", "z_hi", "reliable", "dchi2_alt", "peaks")}
+        dchi2_tns = float((chi2_fix.min() - summ["chi2"]) / inflate)
+        summ.update(z_source="TNS", free=free, dchi2_tns=dchi2_tns, tns_consistent=bool(dchi2_tns <= 9),
+                    z_best=float(z_fix), z_med=float(z_fix), z_lo=float(z_fix), z_hi=float(z_fix),
+                    chi2=float(chi2_fix.min()), chi2r=float(chi2_fix.min() / max(ndof, 1)), reliable=True)
     A = design(summ["z_best"], fwhm)
     coef, _ = solve(A, f, e)
     model = A @ coef
@@ -399,7 +411,7 @@ def match(name, temps, sn_cache, targets):
     out["grism_align"] = {k: v.attrs.get("grism_align") for k, v in spec.items() if v.attrs.get("grism_align")} or None
     host_spec = spec.get("host") if "host" in spec else (spec["point"] if out["mode"] == "host" else None)
     if host_spec is not None:
-        out["host"] = fit_host(host_spec, temps)
+        out["host"] = fit_host(host_spec, temps, z_fix=out["tns_z"])
         out["host"]["source"] = "host" if "host" in spec else "point"
     visits = [v for v in summ.get("visits") or [] if v.get("files")]
     if out["mode"] == "transient" and len(visits) > 1:
@@ -438,7 +450,7 @@ def main(names):
         if h and "skipped" in h:
             msg += f" | host skipped: {h['skipped']}"
         elif h:
-            msg += f" | host z={h['z_best']:.3f} [{h['z_lo']:.3f},{h['z_hi']:.3f}] chi2r={h['chi2r']:.2f} dchi2_alt={h['dchi2_alt']} {'OK' if h['reliable'] else '?'}"
+            msg += (f" | free z={h['free']['z_best']:.3f} dchi2(TNS)={h['dchi2_tns']:.1f}" if h.get("z_source") == "TNS" else "") + f" | host z={h['z_best']:.3f} [{h['z_lo']:.3f},{h['z_hi']:.3f}] chi2r={h['chi2r']:.2f} dchi2_alt={h['dchi2_alt']} {'OK' if h['reliable'] else '?'}"
         if tr and "skipped" in tr:
             msg += f" | SN skipped: {tr['skipped']}"
         elif tr:

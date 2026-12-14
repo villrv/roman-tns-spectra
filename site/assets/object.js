@@ -155,7 +155,7 @@ function modelSeries(o, vis = null) {
   let tb = tr?.best;
   if (tb?.cls === "Ia" && tr.ia_full) tb = tr.ia_full; // covers the whole spectrum, not just the common range
   if (tb) out.push({ label: `${tb.label} at z = ${fmt.z(tb.z)}${tr.with_host ? " + host" : ""}`, ...tb.model });
-  else if (m.host?.model) out.push({ label: `Host templates at z = ${fmt.z(m.host.z_best)}`, ...m.host.model });
+  else if (m.host?.model) out.push({ label: `Host templates at z = ${fmt.z(m.host.z_best)}${m.host.z_source === "TNS" ? " (TNS)" : ""}`, ...m.host.model });
   return out;
 }
 
@@ -171,16 +171,22 @@ function matchCard(o) {
       const verdict = h.reliable ? '<b class="ok" style="color:var(--good)">unambiguous</b>'
         : '<b style="color:var(--warn)">not reliable</b>: other redshifts fit about as well';
       const lines = Object.keys(h.lines || {}).filter((k) => k !== "[Fe II]");
-      card.append(el("div", { class: "facts", html:
-        `<span>Host z <b>${f3(h.z_best)}</b> (68%: ${f3(h.z_lo)}–${f3(h.z_hi)})</span><span>χ²/dof <b>${h.chi2r.toFixed(2)}</b></span>` +
-        `<span>Δχ² to next-best z <b>${h.dchi2_alt == null ? "—" : h.dchi2_alt.toFixed(1)}</b></span><span>${verdict}</span>` +
-        (lines.length ? `<span>Lines used: <b>${lines.join(", ")}</b></span>` : "") }));
+      const tns = h.z_source === "TNS", fr = h.free || {};
+      card.append(el("div", { class: "facts", html: tns
+        ? `<span>Host fitted at the TNS redshift <b>${f3(h.z_best)}</b></span><span>χ²/dof <b>${h.chi2r.toFixed(2)}</b></span>` +
+          `<span>Free-z check: best z <b>${f3(fr.z_best)}</b>, Δχ² at the TNS z <b>${h.dchi2_tns.toFixed(1)}</b></span>` +
+          `<span>${h.tns_consistent ? '<b style="color:var(--good)">consistent with TNS</b>' : '<b style="color:var(--warn)">in tension with TNS</b> (Δχ² > 9)'}</span>`
+        : `<span>Host z <b>${f3(h.z_best)}</b> (68%: ${f3(h.z_lo)}–${f3(h.z_hi)})</span><span>χ²/dof <b>${h.chi2r.toFixed(2)}</b></span>` +
+          `<span>Δχ² to next-best z <b>${h.dchi2_alt == null ? "—" : h.dchi2_alt.toFixed(1)}</b></span><span>${verdict}</span>` }));
+      if (lines.length) card.append(el("div", { class: "facts", html: `<span>Lines in the fit: <b>${lines.join(", ")}</b></span>` }));
       const pzEl = el("div");
       card.append(pzEl);
       const marks = [];
       if (m.tns_z != null) marks.push({ z: m.tns_z, label: "TNS" });
       plotPz(pzEl, h.pz, marks);
-      card.append(el("p", { class: "note" }, `12 EAZY FSPS templates plus emission-line groups, fitted to the ${h.source === "host" ? "host" : "point-source"} spectrum at each redshift. "Unambiguous" needs one p(z) peak and Δχ² > 9 to any redshift more than 5% in (1+z) away.`));
+      card.append(el("p", { class: "note" }, `12 EAZY FSPS templates plus emission-line groups, fitted to the ${h.source === "host" ? "host" : "point-source"} spectrum. ` +
+        (tns ? "TNS has a redshift, so the model shown is at that z; the curve is the free-redshift p(z) from the same fit, kept as a check (Δχ² ≤ 9 at the TNS z counts as consistent)."
+          : `The curve is p(z). "Unambiguous" needs one p(z) peak and Δχ² > 9 to any redshift more than 5% in (1+z) away.`)));
     }
   }
   if (m.transient) {

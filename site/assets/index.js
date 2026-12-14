@@ -15,7 +15,10 @@ function fitCell(o) {
   if (!f) return '<span class="muted">—</span>';
   const parts = [];
   if (f.sn) parts.push(`<span title="best SN template: ${f.sn}, z = ${f.sn_z}">${f.sn_cls}${f.p_cls != null ? ` <span class="muted">${Math.round(100 * f.p_cls)}%</span>` : ""}</span>`);
-  if (f.z != null) parts.push(f.reliable ? `<span class="ok" title="68%: ${f.z_lo}–${f.z_hi}">z ${(+f.z).toFixed(3)} ✓</span>`
+  if (f.z != null && f.z_source === "TNS") parts.push(f.tns_ok
+    ? `<span class="muted" title="host fitted at the TNS z; the free-z fit agrees">TNS z ✓</span>`
+    : `<span class="q" title="host fitted at the TNS z; the free-z fit prefers another redshift">TNS z ✗</span>`);
+  else if (f.z != null) parts.push(f.reliable ? `<span class="ok" title="68%: ${f.z_lo}–${f.z_hi}">z ${(+f.z).toFixed(3)} ✓</span>`
     : `<span class="q" title="not reliable: several redshifts fit about as well">z ${(+f.z).toFixed(2)}?</span>`);
   return `<span class="fitz">${parts.join(" · ")}</span>`;
 }
