@@ -8,7 +8,17 @@ const isBad = (o, el, kind) => Boolean(o.unreliable && o.unreliable[`${el}.${kin
 const bestSnr = (o, kind) => Math.max(0, ...Object.entries(o.spectra || {}).map(([e, d]) => (isBad(o, e, kind) ? 0 : d[kind] || 0)));
 const allBad = (o, kind) => Object.entries(o.spectra || {}).some(([, d]) => kind in d) &&
   Object.entries(o.spectra || {}).every(([e, d]) => !(kind in d) || isBad(o, e, kind));
-const sortVal = (o, k) => (k === "snr" ? Math.max(bestSnr(o, "point"), bestSnr(o, "host")) : o[k]);
+const sortVal = (o, k) => (k === "snr" ? Math.max(bestSnr(o, "point"), bestSnr(o, "host")) : k === "fitz" ? (o.fit?.z ?? o.fit?.sn_z) : o[k]);
+
+function fitCell(o) {
+  const f = o.fit;
+  if (!f) return '<span class="muted">—</span>';
+  const parts = [];
+  if (f.sn) parts.push(`<span title="best SN template: ${f.sn}, z = ${f.sn_z}">${f.sn_cls}${f.p_cls != null ? ` <span class="muted">${Math.round(100 * f.p_cls)}%</span>` : ""}</span>`);
+  if (f.z != null) parts.push(f.reliable ? `<span class="ok" title="68%: ${f.z_lo}–${f.z_hi}">z ${(+f.z).toFixed(3)} ✓</span>`
+    : `<span class="q" title="not reliable: several redshifts fit about as well">z ${(+f.z).toFixed(2)}?</span>`);
+  return `<span class="fitz">${parts.join(" · ")}</span>`;
+}
 
 function tiles(meta) {
   const withHost = objects.filter((o) => bestSnr(o, "host") > 0).length;
@@ -64,6 +74,7 @@ function render() {
       <td><a class="name" href="object.html?name=${encodeURIComponent(o.name)}">${fmt.tnsName(o)}</a>${o.roman ? ` <span class="pill roman" title="Discovered by Roman WFI${o.roman.internal_name ? ` (${o.roman.internal_name})` : ""}">Roman</span>` : ""}</td>
       <td>${o.type || '<span class="muted">—</span>'}</td>
       <td class="num">${fmt.z(o.z)}</td>
+      <td class="num">${fitCell(o)}</td>
       <td class="hide-sm muted">${o.discdate}</td>
       <td class="num">${fmt.phase(o.phase_min, o.phase_max)}</td>
       <td class="num hide-sm">${o.n_prism || '<span class="muted">0</span>'}</td>
@@ -72,7 +83,7 @@ function render() {
       <td><span class="pill ${o.mode}">${o.mode === "transient" ? "transient + host" : "host"}</span></td>`;
     return tr;
   }));
-  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: 9, class: "empty" }, objects.length ? "Nothing matches these filters." : "Loading…")));
+  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: 10, class: "empty" }, objects.length ? "Nothing matches these filters." : "Loading…")));
   document.getElementById("count").textContent = `${rows.length} of ${objects.length} objects. Epochs are days from TNS discovery.`;
   document.querySelectorAll("#tbl th").forEach((th) => {
     th.classList.toggle("sorted", th.dataset.k === k);
@@ -110,4 +121,4 @@ async function main() {
   tiles(cat.meta);
   render();
 }
-main().catch((e) => { document.querySelector("#tbl tbody").innerHTML = `<tr><td colspan="9" class="empty err">${e.message}</td></tr>`; });
+main().catch((e) => { document.querySelector("#tbl tbody").innerHTML = `<tr><td colspan="10" class="empty err">${e.message}</td></tr>`; });

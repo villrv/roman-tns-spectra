@@ -38,9 +38,10 @@ export function el(tag, attrs = {}, ...kids) {
   return e;
 }
 
-// Rest-frame lines worth marking in the 0.75-1.9 micron range (microns, vacuum-ish).
+// Rest-frame lines worth marking (microns, vacuum-ish); Pa epsilon is dropped, it sits on [S III] 9533.
 export const LINES = [
-  ["Hα", 0.6565], ["[S II]", 0.6725], ["Ca II", 0.8542], ["Pa ε", 0.9549], ["Pa δ", 1.0052],
+  ["Hβ", 0.4863], ["[O III]", 0.5008], ["He I", 0.5877], ["Hα", 0.6565], ["[S II]", 0.6725], ["O I", 0.7774],
+  ["O I", 0.8446], ["Ca II", 0.8542], ["[S III]", 0.9071], ["[S III]", 0.9533], ["Pa δ", 1.0052],
   ["He I", 1.0833], ["Pa γ", 1.0941], ["Pa β", 1.2822], ["[Fe II]", 1.6440], ["Pa α", 1.8756],
 ];
 
@@ -118,15 +119,17 @@ export function plotSpectra(container, series, opts = {}) {
   for (const sr of series) {
     const pts = sr.wl.map((w, i) => [w, sr.f[i], sr.e[i]]).filter((d) => d.every(Number.isFinite));
     if (!pts.length) continue;
+    if (!sr.model) {
     const band = pts.map((d) => `${X(d[0])},${clampY(d[1] + d[2])}`).concat(pts.slice().reverse().map((d) => `${X(d[0])},${clampY(d[1] - d[2])}`));
     plotG.append(s("polygon", { points: band.join(" "), fill: sr.color, "fill-opacity": 0.16, stroke: "none" }));
+    }
     // stepped line: each bin is a flat segment over its width
     let d = "";
     pts.forEach((p, i) => {
       const half = ((pts[Math.min(i + 1, pts.length - 1)][0] - pts[Math.max(i - 1, 0)][0]) / (i === 0 || i === pts.length - 1 ? 2 : 4)) || 0.0125;
       d += `${i ? "L" : "M"}${X(p[0] - half)},${clampY(p[1])}H${X(p[0] + half)}`;
     });
-    plotG.append(s("path", { d, fill: "none", stroke: sr.color, "stroke-width": 2, "stroke-linejoin": "round" }));
+    plotG.append(s("path", { d, fill: "none", stroke: sr.color, "stroke-width": 2, "stroke-linejoin": "round", ...(sr.model ? { "stroke-dasharray": "7 4" } : {}) }));
   }
   svg.append(plotG);
 
@@ -143,7 +146,7 @@ export function plotSpectra(container, series, opts = {}) {
     for (const sr of series) {
       let bi = -1, bd = Infinity;
       sr.wl.forEach((v, i) => { const dd = Math.abs(v - w); if (dd < bd) { bd = dd; bi = i; } });
-      if (bi >= 0 && bd < 0.03) rows.push(`<span class="dot" style="background:${sr.color}"></span>${sr.label}: <b>${sr.f[bi].toPrecision(3)}</b> ± ${sr.e[bi].toPrecision(2)}`);
+      if (bi >= 0 && bd < 0.03) rows.push(`<span class="dot" style="background:${sr.color}"></span>${sr.label}: <b>${sr.f[bi].toPrecision(3)}</b>${sr.model ? "" : ` ± ${sr.e[bi].toPrecision(2)}`}`);
     }
     cross.setAttribute("x1", sx); cross.setAttribute("x2", sx); cross.setAttribute("visibility", "visible");
     tip.innerHTML = `<div class="muted">${w.toFixed(3)} µm${opts.z != null ? ` · rest ${(w / (1 + +opts.z)).toFixed(3)}` : ""}</div>${rows.join("<br>")}`;
@@ -153,4 +156,34 @@ export function plotSpectra(container, series, opts = {}) {
     tip.style.top = `${((ev.clientY - r.top) / r.height) * r.height - 10}px`;
   });
   svg.addEventListener("mouseleave", () => { tip.style.display = "none"; cross.setAttribute("visibility", "hidden"); });
+}
+
+/** p(z) curve: {z:[], p:[]} normalised to a peak of 1; marks optional {z, label, color}. */
+export function plotPz(container, pz, marks = []) {
+  container.innerHTML = "";
+  container.classList.add("plot");
+  const W = 1000, H = 220, m = { l: 48, r: 16, t: 14, b: 40 };
+  const zmax = Math.min(2, Math.max(0.5, ...pz.z.filter((z, i) => pz.p[i] > 1e-3).map((z) => z * 1.15), ...marks.map((k) => k.z * 1.2)));
+  const X = (v) => m.l + (v / zmax) * (W - m.l - m.r), Y = (v) => H - m.b - v * (H - m.t - m.b);
+  const svg = s("svg", { viewBox: `0 0 ${W} ${H}`, role: "img" });
+  const grid = s("g", { class: "grid" }), axis = s("g", { class: "axis" });
+  for (const t of niceTicks(0, zmax, 8)) {
+    grid.append(s("line", { x1: X(t), x2: X(t), y1: m.t, y2: H - m.b }));
+    const tx = s("text", { x: X(t), y: H - m.b + 18, "text-anchor": "middle" }); tx.textContent = +t.toFixed(2); axis.append(tx);
+  }
+  const xl = s("text", { x: (m.l + W - m.r) / 2, y: H - 4, "text-anchor": "middle" }); xl.textContent = "redshift"; axis.append(xl);
+  const yl = s("text", { x: -(m.t + H - m.b) / 2, y: 16, transform: "rotate(-90)", "text-anchor": "middle" }); yl.textContent = "p(z)"; axis.append(yl);
+  axis.append(s("path", { d: `M${m.l},${m.t}V${H - m.b}H${W - m.r}`, fill: "none" }));
+  svg.append(grid, axis);
+  const pts = pz.z.map((z, i) => [z, pz.p[i]]).filter((d) => d[0] <= zmax);
+  const col = getComputedStyle(document.documentElement).getPropertyValue("--fit").trim() || "currentColor";
+  svg.append(s("path", { d: `M${X(0)},${Y(0)}` + pts.map((d) => `L${X(d[0])},${Y(d[1])}`).join("") + `L${X(pts.at(-1)[0])},${Y(0)}Z`, fill: col, "fill-opacity": 0.18, stroke: "none" }));
+  svg.append(s("path", { d: pts.map((d, i) => `${i ? "L" : "M"}${X(d[0])},${Y(d[1])}`).join(""), fill: "none", stroke: col, "stroke-width": 2 }));
+  for (const k of marks) {
+    const g = s("g", { class: "lineid" });
+    g.append(s("line", { x1: X(k.z), x2: X(k.z), y1: m.t, y2: H - m.b }));
+    const t = s("text", { x: X(k.z) + 4, y: m.t + 12 }); t.textContent = k.label; g.append(t);
+    svg.append(g);
+  }
+  container.append(svg);
 }

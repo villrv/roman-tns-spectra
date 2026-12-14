@@ -11,6 +11,7 @@
   --good: #5fd39b;
   --warn: #f2c14e;
   --bad: #ef6f6c;
+  --fit: #5fd39b;
   --radius: 10px;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: dark;
@@ -19,7 +20,7 @@
   :root {
     --bg: #f6f7fb; --panel: #ffffff; --panel-2: #f0f2f8; --line: #dde2ee;
     --text: #141a28; --muted: #5d6880; --accent: #1f6fd1; --point: #d9541e; --host: #1f6fd1;
-    --good: #198754; --warn: #a87300; --bad: #c0392b;
+    --good: #198754; --warn: #a87300; --bad: #c0392b; --fit: #0f8a5f;
     color-scheme: light;
   }
 }
@@ -132,3 +133,14 @@ footer { color: var(--muted); font-size: 13px; padding: 30px 0 50px; border-top:
   .hide-sm { display: none; }
   header.site nav { display: none; }
 }
+
+.fitz { font-variant-numeric: tabular-nums; font-size: 13px; white-space: nowrap; }
+.fitz .q { color: var(--warn); }
+.fitz .ok { color: var(--good); }
+table.rank td.num, table.rank th.num { text-align: right; }
+table.rank tr.top td { font-weight: 600; }
+.bars { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0 12px; font-size: 13px; }
+.bars span b { font-variant-numeric: tabular-nums; }
+.zctl { display: inline-flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+input.zin { width: 6.5em; font: inherit; font-size: 13px; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--panel-2); color: var(--text); font-variant-numeric: tabular-nums; }
