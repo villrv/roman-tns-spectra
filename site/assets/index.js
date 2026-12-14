@@ -3,7 +3,11 @@ import { fmt, getJSON, el } from "./common.js";
 const state = { q: "", mode: "", elem: "", hasSpec: true, classified: false, roman: false, sort: "phase_min", asc: true };
 let objects = [];
 
-const bestSnr = (o, kind) => Math.max(0, ...Object.values(o.spectra || {}).map((d) => d[kind] || 0));
+const isBad = (o, el, kind) => Boolean(o.unreliable && o.unreliable[`${el}.${kind}`]);
+// best S/N over elements, skipping spectra flagged unreliable
+const bestSnr = (o, kind) => Math.max(0, ...Object.entries(o.spectra || {}).map(([e, d]) => (isBad(o, e, kind) ? 0 : d[kind] || 0)));
+const allBad = (o, kind) => Object.entries(o.spectra || {}).some(([, d]) => kind in d) &&
+  Object.entries(o.spectra || {}).every(([e, d]) => !(kind in d) || isBad(o, e, kind));
 const sortVal = (o, k) => (k === "snr" ? Math.max(bestSnr(o, "point"), bestSnr(o, "host")) : o[k]);
 
 function tiles(meta) {
@@ -25,6 +29,11 @@ function snrCell(o) {
   if (p && o.mode === "transient") parts.push(`<span class="dot" style="background:var(--point)"></span><b>${p.toFixed(0)}</b>`);
   if (h) parts.push(`<span class="dot" style="background:var(--host)"></span><b>${h.toFixed(0)}</b>`);
   if (p && o.mode === "host" && !h) parts.push(`<span class="dot" style="background:var(--muted)"></span><b>${p.toFixed(0)}</b>`);
+  const shown = o.mode === "transient" ? ["point", "host"] : ["host", "point"];
+  if (!parts.length && shown.some((k) => allBad(o, k))) {
+    const why = Object.entries(o.unreliable).map(([k, v]) => `${k}: ${v.join("; ")}`).join("\n");
+    return `<span class="pill unreliable" title="${why}">unreliable</span>`;
+  }
   if (!parts.length) {
     if (Object.keys(o.spectra || {}).length) return `<span class="muted snr">S/N &lt; 1</span>`;
     return `<span class="pill ${o.status}">${o.status === "ok" ? "nothing extracted" : o.status}</span>`;

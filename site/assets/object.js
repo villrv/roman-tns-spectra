@@ -62,6 +62,7 @@ function spectrumCard(o) {
   if (o.z == null && o.host?.host_z != null) o.z = o.host.host_z; // host redshift when TNS has none
   let lines = o.z != null;
   const legend = el("div", { class: "legend" });
+  const warn = el("div");
   const plot = el("div");
   const bar = el("div", { class: "plotbar" });
   const segEl = el("div", { class: "seg" }, ...els.map((e) => el("button", { "data-v": e, class: e === cur ? "on" : "" }, e === "PRISM" ? "Prism" : "Grism")));
@@ -80,10 +81,17 @@ function spectrumCard(o) {
     const showPoint = d.point && (o.mode === "transient" || !d.host);
     if (showPoint) series.push({ label: o.mode === "transient" ? "Transient" : "At TNS position", color: o.mode === "transient" ? css(COLORS.point) : css("var(--muted)"), ...d.point });
     if (d.host) series.push({ label: "Host", color: css(COLORS.host), ...d.host });
-    legend.replaceChildren(...series.map((s) => el("span", {}, el("span", { class: "sw", style: `background:${s.color}` }), `${s.label} · median S/N ${s.snr}`)));
+    legend.replaceChildren(...series.map((s) => el("span", {}, el("span", { class: "sw", style: `background:${s.color}` }),
+      s.unreliable && s.unreliable.length ? el("span", {}, `${s.label} · `, el("span", { class: "pill unreliable", title: s.unreliable.join("; ") }, "unreliable"))
+        : `${s.label} · median S/N ${s.snr}`)));
+    const bad = series.filter((s) => s.unreliable && s.unreliable.length);
+    warn.replaceChildren(...(bad.length ? [el("div", { class: "warnbox" },
+      el("b", {}, "Unreliable extraction. "),
+      bad.map((s) => `${s.label}: ${s.unreliable.join("; ")}.`).join(" "),
+      " This usually means the source is too faint for this exposure, or a neighbour's dispersed trace overlaps it; treat the curve as noise.")] : []));
     plotSpectra(plot, series, { z: o.z, showLines: lines });
   }
-  card.append(el("h3", {}, "Spectrum"), bar, legend, plot, explain(o, sp));
+  card.append(el("h3", {}, "Spectrum"), bar, warn, legend, plot, explain(o, sp));
   draw();
   addEventListener("resize", () => {}); // SVG scales with its viewBox
   return card;

@@ -44,6 +44,25 @@ def deep(o):
     return clean(o)
 
 
+# A combined spectrum is flagged unreliable (and shown without an S/N) when it looks like a bad
+# extraction rather than a faint source: many bins far below zero (over-subtracted background or a
+# neighbour's trace), frames that disagree with each other, or a clearly negative median.
+BAD_NEG_FRAC = 0.2   # fraction of bins below -2 sigma
+BAD_CHI2R = 2.0      # median chi2/dof of the frames about the combined flux, per bin
+BAD_MEDIAN_SNR = -1.0
+
+
+def quality(z: pd.Series, chi2r: pd.Series) -> list[str]:
+    why = []
+    if (z < -2).mean() >= BAD_NEG_FRAC:
+        why.append(f"{(z < -2).mean():.0%} of bins below -2 sigma")
+    if np.nanmedian(chi2r) > BAD_CHI2R:
+        why.append(f"frames disagree (median chi2/dof {np.nanmedian(chi2r):.1f})")
+    if np.median(z) < BAD_MEDIAN_SNR:
+        why.append(f"median S/N {np.median(z):.1f}")
+    return why
+
+
 def spectrum(path: Path):
     """Combined spectrum as compact columns, or None."""
     if not path.exists():
@@ -61,6 +80,7 @@ def spectrum(path: Path):
         f=[float(f"{x:.4g}") for x in f], e=[float(f"{x:.3g}") for x in e],
         n=[int(x) for x in c.nframes],
         snr=round(float(np.nanmedian(f / e)), 1),
+        unreliable=quality(c.flam / c.flam_err, c.chi2r) if "chi2r" in c else [],
     )
 
 
@@ -117,12 +137,16 @@ def main():
                         shutil.copy(RES / name / fname, OUT / "csv" / f"{name}_{kind}_{el}.csv")
             detail["spectra"] = spectra
             rec["spectra"] = {el: {k: v["snr"] for k, v in d.items()} for el, d in spectra.items()}
+            bad = {f"{el}.{k}": v["unreliable"] for el, d in spectra.items() for k, v in d.items() if v["unreliable"]}
+            if bad:
+                rec["unreliable"] = bad
             (OUT / "objects" / f"{name}.json").write_text(json.dumps(deep(detail), separators=(",", ":"), allow_nan=False))
         catalog.append(rec)
     meta = dict(built=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), n=len(catalog),
                 n_done=sum(c["status"] != "pending" for c in catalog),
                 n_spectra=sum(bool(c["spectra"]) for c in catalog),
-                n_roman=sum("roman" in c for c in catalog))
+                n_roman=sum("roman" in c for c in catalog),
+                n_unreliable=sum("unreliable" in c for c in catalog))
     (OUT / "catalog.json").write_text(json.dumps(deep(dict(meta=meta, objects=catalog)), separators=(",", ":"), allow_nan=False))
     print(f"{meta['n']} objects, {meta['n_done']} extracted, {meta['n_spectra']} with a spectrum -> {OUT}")
 
