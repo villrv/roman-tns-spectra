@@ -1,0 +1,96 @@
+import { fmt, getJSON, el } from "./common.js";
+
+const state = { q: "", mode: "", elem: "", hasSpec: true, classified: false, sort: "phase_min", asc: true };
+let objects = [];
+
+const bestSnr = (o, kind) => Math.max(0, ...Object.values(o.spectra || {}).map((d) => d[kind] || 0));
+const sortVal = (o, k) => (k === "snr" ? Math.max(bestSnr(o, "point"), bestSnr(o, "host")) : o[k]);
+
+function tiles(meta) {
+  const withHost = objects.filter((o) => bestSnr(o, "host") > 0).length;
+  const t = [
+    ["TNS objects on slitless exposures", meta.n],
+    ["Extracted so far", meta.n_done],
+    ["With a spectrum", meta.n_spectra],
+    ["With a host spectrum", withHost],
+  ];
+  document.getElementById("tiles").replaceChildren(...t.map(([k, v]) => el("div", { class: "tile" }, el("div", { class: "k" }, k), el("div", { class: "v" }, String(v)))));
+  document.getElementById("built").textContent = ` Built ${meta.built}.`;
+}
+
+function snrCell(o) {
+  const parts = [];
+  const p = bestSnr(o, "point"), h = bestSnr(o, "host");
+  if (p && o.mode === "transient") parts.push(`<span class="dot" style="background:var(--point)"></span><b>${p.toFixed(0)}</b>`);
+  if (h) parts.push(`<span class="dot" style="background:var(--host)"></span><b>${h.toFixed(0)}</b>`);
+  if (p && o.mode === "host" && !h) parts.push(`<span class="dot" style="background:var(--muted)"></span><b>${p.toFixed(0)}</b>`);
+  if (!parts.length) {
+    if (Object.keys(o.spectra || {}).length) return `<span class="muted snr">S/N &lt; 1</span>`;
+    return `<span class="pill ${o.status}">${o.status === "ok" ? "nothing extracted" : o.status}</span>`;
+  }
+  return `<span class="snr">${parts.join(" &nbsp;")}</span>`;
+}
+
+function render() {
+  const q = state.q.toLowerCase();
+  let rows = objects.filter((o) =>
+    (!q || [o.name, o.type, o.internal_names, o.group].join(" ").toLowerCase().includes(q)) &&
+    (!state.mode || o.mode === state.mode) &&
+    (!state.elem || (state.elem === "PRISM" ? o.n_prism : o.n_grism) > 0) &&
+    (!state.hasSpec || Object.keys(o.spectra || {}).length) &&
+    (!state.classified || o.type));
+  const k = state.sort, dir = state.asc ? 1 : -1;
+  rows.sort((a, b) => {
+    const va = sortVal(a, k), vb = sortVal(b, k);
+    if (va == null || va === "") return 1;
+    if (vb == null || vb === "") return -1;
+    return (va > vb ? 1 : va < vb ? -1 : 0) * dir;
+  });
+  const tb = document.querySelector("#tbl tbody");
+  tb.replaceChildren(...rows.map((o) => {
+    const tr = el("tr", { onclick: () => (location.href = `object.html?name=${encodeURIComponent(o.name)}`) });
+    tr.innerHTML = `
+      <td><a class="name" href="object.html?name=${encodeURIComponent(o.name)}">${fmt.tnsName(o)}</a></td>
+      <td>${o.type || '<span class="muted">—</span>'}</td>
+      <td class="num">${fmt.z(o.z)}</td>
+      <td class="hide-sm muted">${o.discdate}</td>
+      <td class="num">${fmt.phase(o.phase_min, o.phase_max)}</td>
+      <td class="num hide-sm">${o.n_prism || '<span class="muted">0</span>'}</td>
+      <td class="num hide-sm">${o.n_grism || '<span class="muted">0</span>'}</td>
+      <td class="num">${snrCell(o)}</td>
+      <td><span class="pill ${o.mode}">${o.mode === "transient" ? "transient + host" : "host"}</span></td>`;
+    return tr;
+  }));
+  if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: 9, class: "empty" }, objects.length ? "Nothing matches these filters." : "Loading…")));
+  document.getElementById("count").textContent = `${rows.length} of ${objects.length} objects. Epochs are days from TNS discovery.`;
+  document.querySelectorAll("#tbl th").forEach((th) => {
+    th.classList.toggle("sorted", th.dataset.k === k);
+    th.classList.toggle("asc", th.dataset.k === k && state.asc);
+  });
+}
+
+function seg(id, key) {
+  const g = document.getElementById(id);
+  g.addEventListener("click", (e) => {
+    const b = e.target.closest("button"); if (!b) return;
+    g.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b));
+    state[key] = b.dataset.v; render();
+  });
+}
+
+async function main() {
+  seg("mode", "mode"); seg("elem", "elem");
+  document.getElementById("q").addEventListener("input", (e) => { state.q = e.target.value; render(); });
+  document.getElementById("hasSpec").addEventListener("change", (e) => { state.hasSpec = e.target.checked; render(); });
+  document.getElementById("classified").addEventListener("change", (e) => { state.classified = e.target.checked; render(); });
+  document.querySelectorAll("#tbl th").forEach((th) => th.addEventListener("click", () => {
+    if (state.sort === th.dataset.k) state.asc = !state.asc; else { state.sort = th.dataset.k; state.asc = th.dataset.k !== "snr"; }
+    render();
+  }));
+  render();
+  const cat = await getJSON("data/catalog.json");
+  objects = cat.objects;
+  tiles(cat.meta);
+  render();
+}
+main().catch((e) => { document.querySelector("#tbl tbody").innerHTML = `<tr><td colspan="9" class="empty err">${e.message}</td></tr>`; });

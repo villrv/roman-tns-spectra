@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roman slitless spectra of TNS transients</title>
+<meta name="description" content="Roman WFI prism and grism spectra of TNS transients and their host galaxies, extracted from public L2 data.">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <div class="logo" aria-hidden="true"></div>
+  <div>
+    <h1><a href="./">Roman × TNS</a></h1>
+    <div class="sub">Slitless spectra of transients and their hosts</div>
+  </div>
+  <nav><a href="#catalog">Catalog</a><a href="about.html">Method</a><a href="data/catalog.json">JSON</a></nav>
+</div></header>
+
+<main class="wrap">
+  <section class="hero">
+    <h2>Every TNS transient that landed on a Roman prism or grism exposure, with its spectrum.</h2>
+    <p>We cross-matched the Transient Name Server with the footprints of public Roman WFI slitless (L2) exposures on MAST
+      and extracted each position with <a href="https://github.com/skyportal/roman-slitless">roman-slitless</a>.
+      Exposures taken from 30 days before to a year after discovery show the <b style="color:var(--point)">transient</b> and its
+      <b style="color:var(--host)">host</b>. Later exposures show the host only.</p>
+  </section>
+
+  <div class="tiles" id="tiles"></div>
+
+  <section id="catalog">
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search name, type, internal name…" aria-label="Search">
+      <div class="seg" id="mode" role="group" aria-label="Mode">
+        <button data-v="" class="on">All</button><button data-v="transient">Transient + host</button><button data-v="host">Host only</button>
+      </div>
+      <div class="seg" id="elem" role="group" aria-label="Element">
+        <button data-v="" class="on">Prism or grism</button><button data-v="PRISM">Prism</button><button data-v="GRISM">Grism</button>
+      </div>
+      <label class="chk"><input type="checkbox" id="hasSpec" checked> With a spectrum</label>
+      <label class="chk"><input type="checkbox" id="classified"> Classified</label>
+    </div>
+    <div class="scroll">
+      <table class="cat" id="tbl">
+        <thead><tr>
+          <th data-k="name">Name</th>
+          <th data-k="type">Type</th>
+          <th data-k="z" class="num">z</th>
+          <th data-k="discdate" class="hide-sm">Discovered</th>
+          <th data-k="phase_min" class="num">Roman epoch</th>
+          <th data-k="n_prism" class="num hide-sm">Prism</th>
+          <th data-k="n_grism" class="num hide-sm">Grism</th>
+          <th data-k="snr" class="num">Median S/N</th>
+          <th data-k="mode">Shows</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <p class="note" id="count"></p>
+  </section>
+</main>
+
+<footer><div class="wrap">
+  Roman data: public WFI L2 exposures from <a href="https://mast.stsci.edu">MAST</a>. Transients: <a href="https://www.wis-tns.org">TNS</a>.
+  Spectra are preliminary: L2 slitless data have no pipeline wavelength or flux calibration. See <a href="about.html">Method</a> for caveats.
+  <span id="built"></span>
+</div></footer>
+
+<script type="module" src="assets/index.js"></script>
+</body>
+</html>

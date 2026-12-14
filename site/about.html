@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Method · Roman × TNS</title>
+<link rel="stylesheet" href="assets/style.css">
+<style>main h2 { margin-top: 30px; font-size: 20px; } main p, main li { max-width: 780px; } main li { margin: 4px 0; }</style>
+</head>
+<body>
+<header class="site"><div class="wrap">
+  <div class="logo" aria-hidden="true"></div>
+  <div>
+    <h1><a href="./">Roman × TNS</a></h1>
+    <div class="sub">Slitless spectra of transients and their hosts</div>
+  </div>
+  <nav><a href="./#catalog">Catalog</a><a href="about.html">Method</a></nav>
+</div></header>
+<main class="wrap">
+  <h2>Sample</h2>
+  <p>We took every object in the TNS public-objects table and kept those whose position falls inside the footprint of
+    at least one public Roman WFI prism or grism L2 exposure on MAST, using an exact polygon test on each detector. Exposures from the
+    program-1022 visit at MJD 61304.4 are left out because their L2 WCS is off by about 195″.</p>
+  <ul>
+    <li><b>Transient + host</b>: at least one exposure from 30 d before to 365 d after the TNS discovery date. The transient may be in the spectrum.</li>
+    <li><b>Host only</b>: every exposure is outside that window, so we assume the transient has faded.</li>
+  </ul>
+
+  <h2>Extraction</h2>
+  <p>Every exposure is extracted with <a href="https://github.com/skyportal/roman-slitless">roman-slitless</a>. It reads
+    just the needed rows of each L2 file from MAST, so no full files are downloaded. For each exposure:</p>
+  <ul>
+    <li>Gaia stars in the frame fix the trace position, tilt and the blue and red edges. Their stacked profile is the point-source profile across the dispersion.</li>
+    <li>Each row of the target's trace is fitted with that point-source profile, a host-galaxy profile and a linear background.
+      The host profile comes from a Legacy Surveys DR9 z-band image resampled onto the Roman grid.</li>
+    <li>Wavelengths come from the CRDS absflux table mapped between the trace edges. Fluxes come from the CRDS sensitivity,
+      tied to 2MASS J and H of stars in the same frame.</li>
+    <li>The point-source and host components are combined over exposures in 25 nm bins, weighted by inverse variance.</li>
+  </ul>
+
+  <h2>Caveats</h2>
+  <ul>
+    <li><b>These are preliminary.</b> Roman L2 slitless data have no pipeline wavelength or flux calibration yet, so everything here rests on ground calibration files.</li>
+    <li><b>The host spectrum is smoothed.</b> The host profile is one-dimensional and grey, the same at every wavelength. An extended galaxy also
+      blurs its own spectrum by its size along the dispersion. Narrow lines are washed out, so trust the continuum shape over the features.</li>
+    <li><b>Transients fainter than their host.</b> The trace fit can lock onto the host, and the transient flux then soaks up host light.</li>
+    <li><b>No host model.</b> Outside the Legacy Surveys footprint (for example the Galactic bulge), there is no host profile. The curve shown is then the light in a point-source aperture at the TNS position.</li>
+    <li><b>Doubled frames.</b> Frames whose stars show a second image (a pointing jump during the exposure) are refused. They are listed on each object's page.</li>
+    <li>Many TNS objects in Roman fields are unclassified. Some are Galactic: microlensing events, CVs, novae and variable stars.</li>
+  </ul>
+
+  <h2>Data and code</h2>
+  <p><a href="data/catalog.json">catalog.json</a> lists every object. Each object page links its spectra as CSV and its full record as JSON.</p>
+</main>
+<footer><div class="wrap">Roman data: <a href="https://mast.stsci.edu">MAST</a>. Transients: <a href="https://www.wis-tns.org">TNS</a>. Extraction: <a href="https://github.com/skyportal/roman-slitless">roman-slitless</a>.</div></footer>
+</body>
+</html>

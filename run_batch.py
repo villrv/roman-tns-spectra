@@ -1,0 +1,86 @@
+"""Extract prism/grism spectra for every object in data/targets.csv with roman-slitless.
+
+    python run_batch.py [--names 2026zjg 2026wpy] [--jobs 3] [--redo] [--redo-nohost]
+
+Writes results/<name>/: summary.json, <element>_combined.csv (point source),
+host_<element>_combined.csv (host component, when a Legacy Surveys host profile was available)
+and frames/<obs_id>.csv. An object with results/<name>/summary.json is skipped unless --redo;
+--redo-nohost reruns the objects that were extracted without a host model (e.g. Legacy Surveys was down).
+"""
+import argparse
+import json
+import logging
+import traceback
+from concurrent.futures import ProcessPoolExecutor, as_completed
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).parent
+RES = ROOT / "results"
+
+
+def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
+    from roman_slitless import reduce_target
+    from roman_slitless.skyportal import jsonable
+
+    name = row["name"]
+    out = RES / name
+    (out / "frames").mkdir(parents=True, exist_ok=True)
+    summary = dict(name=name, ra=row["ra"], dec=row["dec"], mode=row["mode"], requested=obs_ids)
+    try:
+        res = reduce_target(row["ra"], row["dec"], elements=("PRISM", "GRISM"), obs_ids=obs_ids, host="legacy", workers=4)
+    except Exception as ex:
+        summary.update(status="error", error=f"{type(ex).__name__}: {ex}", traceback=traceback.format_exc()[-2000:])
+        (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1))
+        return name, "error"
+    for f in res.frames:
+        f.rows.to_csv(out / "frames" / f"{f.meta['obs_id']}.csv", index=False)
+    for el, c in res.combined.items():
+        c.to_csv(out / f"{el.lower()}_combined.csv", index=False)
+    for el, c in res.host_combined.items():
+        c.to_csv(out / f"host_{el.lower()}_combined.csv", index=False)
+    host_model = any("host_flam" in f.rows for f in res.frames)
+    summary.update(status="ok" if res.frames else "nothing", host_model=host_model,
+                   frames=[f.meta for f in res.frames], failed=res.failed)
+    (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1, allow_nan=False))
+    return name, f"{len(res.frames)} frames, {len(res.failed)} failed, host={'yes' if host_model else 'no'}"
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--names", nargs="*")
+    ap.add_argument("--jobs", type=int, default=3)
+    ap.add_argument("--redo", action="store_true")
+    ap.add_argument("--redo-nohost", action="store_true")
+    a = ap.parse_args()
+    logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
+
+    tg = pd.read_csv(ROOT / "data/targets.csv")
+    ex = pd.read_csv(ROOT / "data/exposures.csv")
+    ex = ex[~ex.bad_wcs]
+    if a.names:
+        tg = tg[tg.name.isin(a.names)]
+    todo = []
+    for row in tg.to_dict("records"):
+        s = RES / row["name"] / "summary.json"
+        if s.exists() and not a.redo:
+            prev = json.loads(s.read_text())
+            if not (a.redo_nohost and prev.get("status") == "ok" and not prev.get("host_model")):
+                continue
+        todo.append((row, sorted(ex.obs_id[ex.name == row["name"]])))
+    # few exposures first, so the site fills up quickly
+    todo.sort(key=lambda t: len(t[1]))
+    print(f"{len(todo)} objects to extract", flush=True)
+    with ProcessPoolExecutor(a.jobs) as pool:
+        futs = {pool.submit(one, r, o): r["name"] for r, o in todo}
+        for i, fu in enumerate(as_completed(futs), 1):
+            try:
+                name, msg = fu.result()
+            except Exception as e:  # a crashed worker must not stop the batch
+                name, msg = futs[fu], f"crashed: {e}"
+            print(f"[{i}/{len(todo)}] {name}: {msg}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
