@@ -1,0 +1,93 @@
+{
+ "name": "2026ebj",
+ "ra": 142.1553021,
+ "dec": 81.1484414,
+ "mode": "transient",
+ "requested": [
+  "r0101601002001005001_0001_wfi14_prism",
+  "r0101601002001005002_0001_wfi18_prism"
+ ],
+ "status": "ok",
+ "host_model": false,
+ "host_source": null,
+ "frames": [
+  {
+   "obs_id": "r0101601002001005001_0001_wfi14_prism",
+   "element": "PRISM",
+   "detector": "WFI14",
+   "mjd_mid": 61345.31612020833,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 982.9860918902616,
+   "y_direct": 3601.078140185312,
+   "trace_dx": -74.32587611449587,
+   "trace_tilt": 0.023865446719542913,
+   "trace_shift": 0.0,
+   "trace_refined_bands": -12,
+   "trace_snr": 3.900348867703303,
+   "wavelength_from": "geometry",
+   "y_blue": 3702.42795888645,
+   "y_red": 3512.25798681624,
+   "stretch": 0.9956543040325129,
+   "y_blue_geometry": 3702.42795888645,
+   "y_red_geometry": 3512.25798681624,
+   "geometry": {
+    "dx": {
+     "n": 13,
+     "rms": 0.3329
+    },
+    "tilt": {
+     "n": 14,
+     "rms": 0.0006
+    },
+    "blue": {
+     "n": 12,
+     "rms": 2.1829
+    },
+    "red": {
+     "n": 10,
+     "rms": 0.5857
+    }
+   },
+   "nstars_profile": 10,
+   "doubling": {
+    "n": 14,
+    "second": 0.055906690657138824,
+    "offset": 3,
+    "width": 1.5851630159035737
+   },
+   "tie": {
+    "dJ": 0.570430562737644,
+    "dH": 0.6377621817512589,
+    "eJ": 0.057162257900938845,
+    "eH": 0.017620535098475096,
+    "n": 4,
+    "source": "2MASS"
+   },
+   "model": "linear",
+   "window": null,
+   "host_profile_sum": null
+  }
+ ],
+ "failed": {
+  "r0101601002001005002_0001_wfi18_prism": "extract: 'WCS.all_world2pix' failed to converge to the requested accuracy.\nAfter 20 iterations, the solution is diverging at least for one input point."
+ },
+ "visits": [
+  {
+   "k": 0,
+   "mjd": 61345.316,
+   "phase": 255.3,
+   "obs_ids": [
+    "r0101601002001005001_0001_wfi14_prism"
+   ],
+   "files": {
+    "PRISM": "prism_combined.csv"
+   },
+   "snr": {
+    "PRISM": 0.6
+   },
+   "unreliable": {}
+  }
+ ],
+ "best_visit": 0
+}

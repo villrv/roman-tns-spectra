@@ -1,0 +1,93 @@
+{
+ "name": "2025acqz",
+ "ra": 274.5617865,
+ "dec": 64.3064201,
+ "mode": "transient",
+ "requested": [
+  "r0104801006001001001_0001_wfi07_grism",
+  "r0104801006001001001_0002_wfi07_grism"
+ ],
+ "status": "ok",
+ "host_model": false,
+ "host_source": null,
+ "frames": [
+  {
+   "obs_id": "r0104801006001001001_0002_wfi07_grism",
+   "element": "GRISM",
+   "detector": "WFI07",
+   "mjd_mid": 61311.32125515046,
+   "exptime": 190.22287,
+   "level": 2,
+   "x_direct": 3042.259073289367,
+   "y_direct": 1746.5835570104068,
+   "trace_dx": -184.738988714304,
+   "trace_tilt": -0.030792535985777136,
+   "trace_shift": 0.9500000000000028,
+   "trace_refined_bands": 54,
+   "trace_snr": 85.36718683074578,
+   "wavelength_from": "edges",
+   "y_blue": 1141.5354215801588,
+   "y_red": 1973.3134700276166,
+   "stretch": 0.9820283924999502,
+   "y_blue_geometry": 1127.8599059434391,
+   "y_red_geometry": 1958.1194879422083,
+   "geometry": {
+    "dx": {
+     "n": 15,
+     "rms": 0.5752
+    },
+    "tilt": {
+     "n": 16,
+     "rms": 0.0003
+    },
+    "blue": {
+     "n": 12,
+     "rms": 1.9096
+    },
+    "red": {
+     "n": 11,
+     "rms": 10.7453
+    }
+   },
+   "nstars_profile": 9,
+   "doubling": {
+    "n": 19,
+    "second": 0.06855828315019608,
+    "offset": 3,
+    "width": 1.6819225850878958
+   },
+   "tie": {
+    "dJ": 0.7988338295780348,
+    "dH": 0.7471177861855551,
+    "eJ": 0.01803002095491046,
+    "eH": 0.023874386694518752,
+    "n": 7,
+    "source": "2MASS"
+   },
+   "model": "linear",
+   "window": null,
+   "host_profile_sum": null
+  }
+ ],
+ "failed": {
+  "r0104801006001001001_0001_wfi07_grism": "extract: doubled traces: a second image +3 px across the dispersion at about 21% of the first (median of 15 stars), from a pointing jump during the exposure"
+ },
+ "visits": [
+  {
+   "k": 0,
+   "mjd": 61311.321,
+   "phase": 333.3,
+   "obs_ids": [
+    "r0104801006001001001_0002_wfi07_grism"
+   ],
+   "files": {
+    "GRISM": "grism_combined.csv"
+   },
+   "snr": {
+    "GRISM": 14.9
+   },
+   "unreliable": {}
+  }
+ ],
+ "best_visit": 0
+}
