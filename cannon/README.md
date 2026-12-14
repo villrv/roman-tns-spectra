@@ -34,7 +34,8 @@ cd $B/roman-tns-spectra && mkdir -p data/templates/eazy && for i in 01 02 03 04 
   curl -sfL -o data/templates/eazy/fsps_QSF_12_v3_0$i.dat \
     "https://raw.githubusercontent.com/gbrammer/eazy-photoz/master/templates/fsps_full/fsps_QSF_12_v3_0$i.dat"; done
 
-# 4. TNS bot credentials, readable only by you (never commit this file)
+# 4. TNS bot credentials: nightly.sh uses them from the environment or ~/.bashrc (where they are now);
+#    or put them in a file readable only by you (never commit it):
 mkdir -p ~/.config/roman-tns && touch ~/.config/roman-tns/tns.env && chmod 600 ~/.config/roman-tns/tns.env
 #    then edit it to hold three lines: TNS_BOT_ID=..., TNS_BOT_NAME=..., TNS_API_KEY=...
 ```

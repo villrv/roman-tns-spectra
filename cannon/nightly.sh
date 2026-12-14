@@ -14,8 +14,14 @@ export XDG_CACHE_HOME=$BASE/.cache ROMAN_SLITLESS_CACHE=$BASE/.cache/roman_slitl
 export MPLCONFIGDIR=$BASE/.cache/matplotlib
 mkdir -p "$XDG_CACHE_HOME/astropy" "$ROMAN_SLITLESS_CACHE" "$MPLCONFIGDIR"
 
-[ -r "$ENVFILE" ] || { echo "missing $ENVFILE" >&2; exit 1; }
-set -a; source "$ENVFILE"; set +a
+# TNS credentials: already in the environment, else $ENVFILE if it has content, else ~/.bashrc (where they are
+# exported on Cannon; batch jobs do not read it by themselves)
+if [ -z "${TNS_API_KEY:-}" ]; then
+  if [ -s "$ENVFILE" ]; then set -a; source "$ENVFILE"; set +a
+  elif [ -r "$HOME/.bashrc" ]; then set +u; source "$HOME/.bashrc"; set -u
+  fi
+fi
+[ -n "${TNS_API_KEY:-}" ] && [ -n "${TNS_BOT_ID:-}" ] && [ -n "${TNS_BOT_NAME:-}" ] || { echo "no TNS credentials" >&2; exit 1; }
 
 echo "== $(date -u '+%F %T UTC') on $(hostname), job ${SLURM_JOB_ID:-none}"
 git -C "$SLITLESS" pull -q --ff-only
