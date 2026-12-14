@@ -51,7 +51,9 @@ function explain(o, sp) {
 
 function spectrumCard(o) {
   const sp = o.spectra || {};
-  const els = Object.keys(sp);
+  const visits = (o.visits || []).filter((v) => Object.keys(v.spectra).length);
+  const els = [...new Set([...Object.keys(sp), ...visits.flatMap((v) => Object.keys(v.spectra))])];
+  let vis = visits.length ? (o.best_visit ?? visits[0].k) : null; // a visit k, or "all"
   const card = el("div", { class: "card" });
   if (!els.length) {
     card.append(el("h3", {}, "Spectrum"), el("div", { class: "empty" },
@@ -67,8 +69,7 @@ function spectrumCard(o) {
     : tz != null ? [tz, "SN template fit"] : hz != null ? [hz, "host fit, uncertain"] : [null, ""];
   let zLines = z0;
   let lines = o.z != null;
-  const fits = modelSeries(o);
-  let showFit = fits.length > 0;
+  let showFit = modelSeries(o, vis).length > 0;
   const legend = el("div", { class: "legend" });
   const warn = el("div");
   const plot = el("div");
@@ -93,15 +94,35 @@ function spectrumCard(o) {
   const lineCtl = el("span", { class: "zctl" }, lineChk, zIn, zNote);
   const fitChk = el("label", { class: "chk" }, el("input", { type: "checkbox", ...(showFit ? { checked: "" } : { disabled: "" }) }), "Template fit");
   fitChk.querySelector("input").addEventListener("change", (e) => { showFit = e.target.checked; draw(); });
-  bar.append(segEl, el("div", { class: "zctl" }, lineCtl, fitChk));
+  const sgn = (x) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(0)} d`;
+  const visEl = visits.length ? el("div", { class: "seg", title: "Each visit is stacked on its own: a transient changes between visits" },
+    ...visits.map((v) => el("button", { "data-v": v.k, class: v.k === vis ? "on" : "" }, `Visit ${v.k + 1} · ${sgn(v.phase)}`)),
+    el("button", { "data-v": "all" }, "All")) : "";
+  if (visEl) visEl.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    vis = b.dataset.v === "all" ? "all" : +b.dataset.v;
+    visEl.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw();
+  });
+  bar.append(segEl, visEl, el("div", { class: "zctl" }, lineCtl, fitChk));
 
   function draw() {
-    const d = sp[cur];
+    const d = sp[cur] || {};
     const series = [];
-    const showPoint = d.point && (o.mode === "transient" || !d.host);
-    if (showPoint) series.push({ label: o.mode === "transient" ? "Transient" : "At TNS position", color: o.mode === "transient" ? css(COLORS.point) : css("var(--muted)"), ...d.point });
-    if (d.host) series.push({ label: "Host", color: css(COLORS.host), ...d.host });
-    if (showFit) for (const fs of fits) {
+    if (visits.length) {
+      const shown = vis === "all" ? visits : visits.filter((v) => v.k === vis);
+      shown.forEach((v, i) => {
+        const s = v.spectra[cur];
+        if (!s) return;
+        // one colour per visit when overlaid: crimson for the first, fading to grey for later ones
+        const col = vis === "all" ? `color-mix(in srgb, ${css(COLORS.point)} ${100 - (70 * i) / Math.max(1, shown.length - 1)}%, ${css("var(--muted)")})` : css(COLORS.point);
+        series.push({ label: `Transient, visit ${v.k + 1} (${sgn(v.phase)}, ${v.nframes} frames)`, color: col, ...s });
+      });
+    } else {
+      const showPoint = d.point && (o.mode === "transient" || !d.host);
+      if (showPoint) series.push({ label: o.mode === "transient" ? "Transient" : "At TNS position", color: o.mode === "transient" ? css(COLORS.point) : css("var(--muted)"), ...d.point });
+    }
+    if (d.host) series.push({ label: visits.length ? "Host (all visits)" : "Host", color: css(COLORS.host), ...d.host });
+    if (showFit) for (const fs of modelSeries(o, vis)) {
       const k = fs.element.map((e, i) => (e === cur ? i : -1)).filter((i) => i >= 0);
       if (k.length) series.push({ label: fs.label, color: css("var(--fit)"), model: true, wl: k.map((i) => fs.wl[i]), f: k.map((i) => fs.f[i]), e: k.map(() => 0) });
     }
@@ -114,22 +135,26 @@ function spectrumCard(o) {
       el("b", {}, "Unreliable extraction. "),
       bad.map((s) => `${s.label}: ${s.unreliable.join("; ")}.`).join(" "),
       " This usually means the source is too faint for this exposure, or a neighbour's dispersed trace overlaps it; treat the curve as noise.")] : []));
+    if (!series.length) series.push({ label: "No spectrum in this visit for this element", color: css("var(--muted)"), wl: [], f: [], e: [], snr: "—" });
     plotSpectra(plot, series, { z: zLines, showLines: lines && zLines != null });
   }
   const ga = o.match?.grism_align?.point || o.match?.grism_align?.host;
   const gaNote = ga ? el("p", { class: "note" }, `Grism shown as extracted. For template matching it is shifted ${ga.shift_nm > 0 ? "+" : ""}${ga.shift_nm} nm and scaled ×${ga.scale} onto the prism (${ga.source}); the grism wavelength solution is offset.`) : "";
-  card.append(el("h3", {}, "Spectrum"), bar, warn, legend, plot, explain(o, sp), gaNote);
+  const visNote = visits.length ? el("p", { class: "note" }, `Seen in ${visits.length} visits. Each visit's frames are stacked on their own, never across visits, and fitted at that visit's phase; the table shows visit ${(o.best_visit ?? 0) + 1}, the best reliable one. The host is stacked over all visits.` +
+    (o.visits.some((v) => v.missing_frames) ? " Some visits lack per-frame spectra and are shown incomplete until the object is re-extracted." : "")) : "";
+  card.append(el("h3", {}, "Spectrum"), bar, warn, legend, plot, explain(o, sp), visNote, gaNote);
   draw();
   addEventListener("resize", () => {}); // SVG scales with its viewBox
   return card;
 }
 
-function modelSeries(o) {
+function modelSeries(o, vis = null) {
   const m = o.match, out = [];
-  if (!m) return out;
-  let tb = m.transient?.best;
-  if (tb?.cls === "Ia" && m.transient.ia_full) tb = m.transient.ia_full; // covers the whole spectrum, not just the common range
-  if (tb) out.push({ label: `${tb.label} at z = ${fmt.z(tb.z)}${m.transient.with_host ? " + host" : ""}`, ...tb.model });
+  if (!m || vis === "all") return out;
+  const tr = m.visits && vis != null ? m.visits.find((v) => v.k === vis)?.transient : m.transient;
+  let tb = tr?.best;
+  if (tb?.cls === "Ia" && tr.ia_full) tb = tr.ia_full; // covers the whole spectrum, not just the common range
+  if (tb) out.push({ label: `${tb.label} at z = ${fmt.z(tb.z)}${tr.with_host ? " + host" : ""}`, ...tb.model });
   else if (m.host?.model) out.push({ label: `Host templates at z = ${fmt.z(m.host.z_best)}`, ...m.host.model });
   return out;
 }
@@ -160,6 +185,8 @@ function matchCard(o) {
   }
   if (m.transient) {
     const t = m.transient;
+    if (m.visits?.length > 1) card.append(el("p", { class: "small", html: `Transient fit shown for visit <b>${m.best_visit + 1}</b> (${m.phase_obs >= 0 ? "+" : "−"}${Math.abs(m.phase_obs).toFixed(0)} d). Other visits: ` +
+      m.visits.filter((v) => v.k !== m.best_visit).map((v) => `visit ${v.k + 1}: ${v.transient.best ? `${v.transient.best.label}, χ²/dof ${v.transient.best.chi2r.toFixed(2)}` : "no match"}`).join("; ") + ". Pick a visit above to see its fit." }));
     if (t.skipped) card.append(el("p", { class: "note" }, `Transient: no match (${t.skipped}).`));
     else {
       const L = t.lines || {};
@@ -204,9 +231,12 @@ function framesCard(o) {
 
 function downloadsCard(o) {
   const links = [];
+  for (const v of o.visits || [])
+    for (const elx of Object.keys(v.spectra))
+      links.push(el("a", { href: `data/csv/${o.name}_point_${elx.toLowerCase()}_v${v.k}.csv`, download: "" }, `${elx.toLowerCase()} transient, visit ${v.k + 1} (CSV)`));
   for (const [elx, d] of Object.entries(o.spectra || {}))
     for (const kind of Object.keys(d))
-      links.push(el("a", { href: `data/csv/${o.name}_${kind}_${elx.toLowerCase()}.csv`, download: "" }, `${elx.toLowerCase()} ${kind === "point" ? (o.mode === "transient" ? "transient" : "point source") : "host"} (CSV)`));
+      if (!(o.visits && kind === "point")) links.push(el("a", { href: `data/csv/${o.name}_${kind}_${elx.toLowerCase()}.csv`, download: "" }, `${elx.toLowerCase()} ${kind === "point" ? (o.mode === "transient" ? "transient" : "point source") : "host"} (CSV)`));
   links.push(el("a", { href: `data/objects/${o.name}.json` }, "all of it (JSON)"));
   return el("div", { class: "card" }, el("h3", {}, "Data"),
     el("div", { class: "downloads small" }, ...links),

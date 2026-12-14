@@ -2,7 +2,8 @@
 
     python run_batch.py [--names 2026zjg 2026wpy] [--jobs 3] [--redo] [--redo-nohost]
 
-Writes results/<name>/: summary.json, <element>_combined.csv (point source),
+Writes results/<name>/: summary.json, <element>_combined.csv (point source; for transients also
+<element>_v<k>.csv per visit, see visits.py),
 host_<element>_combined.csv (host component) and frames/<obs_id>.csv. The host profile comes from Roman:
 the object's own trace when every exposure is outside -30..+365 d of discovery (mode "host"), otherwise a
 Roman direct image, with its core masked when the image is from that window. An object with results/<name>/summary.json is skipped unless --redo;
@@ -52,6 +53,10 @@ def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
     host_model = any("host_flam" in f.rows for f in res.frames)
     summary.update(status="ok" if res.frames else "nothing", host_model=host_model,
                    host_source=res.host_source, frames=[f.meta for f in res.frames], failed=res.failed)
+    summary = jsonable(summary)
+    if row["mode"] == "transient":  # one point-source spectrum per visit, never stacked across epochs
+        from visits import split
+        summary = split(out, summary, disc)
     (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1, allow_nan=False))
     return name, f"{len(res.frames)} frames, {len(res.failed)} failed, host={'yes' if host_model else 'no'}"
 

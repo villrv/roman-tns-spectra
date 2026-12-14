@@ -7,7 +7,8 @@
     uv run template_match.py                 # every object in results/ with a spectrum
     uv run template_match.py 2026zjg 2019ota  # just these
 
-Writes results/<name>/match.json, which build_site.py picks up.
+Writes results/<name>/match.json, which build_site.py picks up. A transient seen in more than one visit
+(visits.py) is fitted per visit at that visit's phase ("visits"); "transient" is the best visit's fit.
 
 Host: the 12 EAZY FSPS templates (data/templates/eazy/) as a non-negative combination at each z on a
 log(1+z) grid; p(z) from chi^2 with the errors inflated by the best reduced chi^2 when that is > 1.
@@ -58,11 +59,16 @@ SN_TEMPLATES = [  # (sncosmo name, version or None, class, label)
 
 
 # ---------------------------------------------------------------- data
-def load_spectra(name):
-    """Point and host spectra per element: dict kind -> list of DataFrames (one per element) in 1e-17 cgs, A."""
+def load_spectra(name, point_files=None):
+    """Point and host spectra per element: dict kind -> list of DataFrames (one per element) in 1e-17 cgs, A.
+
+    point_files: {ELEMENT: file name} of one visit (visits.py) instead of <element>_combined.csv."""
     out = {}
     for el in ("prism", "grism"):
-        for kind, fname in (("point", f"{el}_combined.csv"), ("host", f"host_{el}_combined.csv")):
+        pt = f"{el}_combined.csv" if point_files is None else point_files.get(el.upper())
+        for kind, fname in (("point", pt), ("host", f"host_{el}_combined.csv")):
+            if fname is None:
+                continue
             p = RES / name / fname
             if not p.exists():
                 continue
@@ -395,7 +401,20 @@ def match(name, temps, sn_cache, targets):
     if host_spec is not None:
         out["host"] = fit_host(host_spec, temps)
         out["host"]["source"] = "host" if "host" in spec else "point"
-    if out["mode"] == "transient" and "point" in spec:
+    visits = [v for v in summ.get("visits") or [] if v.get("files")]
+    if out["mode"] == "transient" and len(visits) > 1:
+        # one fit per visit (visits.py), each at its own phase; "transient" is the best visit's
+        out["visits"] = []
+        for v in visits:
+            vs = load_spectra(name, v["files"])
+            if "point" not in vs:
+                continue
+            out["visits"].append(dict(k=v["k"], phase_obs=v["phase"], transient=fit_transient(
+                vs["point"], v["phase"], temps, with_host=not out["host_model"], sn_cache=sn_cache, z_ref=out["tns_z"])))
+        best = next((v for v in out["visits"] if v["k"] == summ.get("best_visit")), None)
+        if best:
+            out["best_visit"], out["phase_obs"], out["transient"] = best["k"], best["phase_obs"], best["transient"]
+    elif out["mode"] == "transient" and "point" in spec:
         disc = (pd.Timestamp(t["discdate"]) - MJD0) / pd.Timedelta(days=1)
         mjds = [fr["mjd_mid"] for fr in summ.get("frames", []) if fr.get("mjd_mid") is not None]
         phase_obs = float(np.median(mjds) - disc) if mjds else float(t["phase_min"])

@@ -131,10 +131,33 @@ def main():
             spectra = {}
             for el in ("prism", "grism"):
                 for kind, fname in (("point", f"{el}_combined.csv"), ("host", f"host_{el}_combined.csv")):
+                    if kind == "point" and len(s.get("visits") or []) > 1:
+                        continue  # stacked across epochs: replaced by the per-visit spectra below
                     sp = spectrum(RES / name / fname)
                     if sp:
                         spectra.setdefault(el.upper(), {})[kind] = sp
                         shutil.copy(RES / name / fname, OUT / "csv" / f"{name}_{kind}_{el}.csv")
+            # transients: one point-source spectrum per visit (visits.py); the table and the default view use
+            # the best visit, never a stack across epochs
+            visits = s.get("visits") or []
+            if len(visits) > 1:
+                dv = []
+                for v in visits:
+                    vsp = {}
+                    for EL, fname in v.get("files", {}).items():
+                        sp = spectrum(RES / name / fname)
+                        if sp:
+                            vsp[EL] = sp
+                            shutil.copy(RES / name / fname, OUT / "csv" / f"{name}_point_{EL.lower()}_v{v['k']}.csv")
+                    dv.append(dict(k=v["k"], mjd=v["mjd"], phase=v["phase"], nframes=len(v["obs_ids"]), spectra=vsp,
+                                   missing_frames=bool(v.get("missing_frames"))))
+                detail["visits"] = dv
+                detail["best_visit"] = s.get("best_visit")
+                best = next((v for v in dv if v["k"] == s.get("best_visit")), None)
+                for EL in (best or {}).get("spectra", {}):
+                    spectra.setdefault(EL, {}).setdefault("point", dict(best["spectra"][EL], visit=best["k"]))
+                rec["n_visits"] = len(dv)
+                rec["best_phase"] = best["phase"] if best else None
             detail["spectra"] = spectra
             rec["spectra"] = {el: {k: v["snr"] for k, v in d.items()} for el, d in spectra.items()}
             bad = {f"{el}.{k}": v["unreliable"] for el, d in spectra.items() for k, v in d.items() if v["unreliable"]}
