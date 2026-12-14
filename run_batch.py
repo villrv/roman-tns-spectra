@@ -3,9 +3,10 @@
     python run_batch.py [--names 2026zjg 2026wpy] [--jobs 3] [--redo] [--redo-nohost]
 
 Writes results/<name>/: summary.json, <element>_combined.csv (point source),
-host_<element>_combined.csv (host component, when a Legacy Surveys host profile was available)
-and frames/<obs_id>.csv. An object with results/<name>/summary.json is skipped unless --redo;
---redo-nohost reruns the objects that were extracted without a host model (e.g. Legacy Surveys was down).
+host_<element>_combined.csv (host component) and frames/<obs_id>.csv. The host profile comes from Roman:
+the object's own trace when every exposure is outside -30..+365 d of discovery (mode "host"), otherwise a
+Roman direct image, with its core masked when the image is from that window. An object with results/<name>/summary.json is skipped unless --redo;
+--redo-nohost reruns the objects that were extracted without a host model (e.g. no Roman direct image).
 """
 import argparse
 import json
@@ -18,6 +19,7 @@ import pandas as pd
 
 ROOT = Path(__file__).parent
 RES = ROOT / "results"
+WINDOW = (-30.0, 365.0)  # as in targets.py
 
 
 def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
@@ -28,8 +30,12 @@ def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
     out = RES / name
     (out / "frames").mkdir(parents=True, exist_ok=True)
     summary = dict(name=name, ra=row["ra"], dec=row["dec"], mode=row["mode"], requested=obs_ids)
+    # host profile from Roman itself: the trace for faded transients, direct imaging when the transient may be there
+    disc = (pd.Timestamp(row["discdate"]) - pd.Timestamp("1858-11-17")) / pd.Timedelta(days=1)
+    host, window = ("roman", (disc + WINDOW[0], disc + WINDOW[1])) if row["mode"] == "transient" else ("trace", None)
     try:
-        res = reduce_target(row["ra"], row["dec"], elements=("PRISM", "GRISM"), obs_ids=obs_ids, host="legacy", workers=4)
+        res = reduce_target(row["ra"], row["dec"], elements=("PRISM", "GRISM"), obs_ids=obs_ids, host=host,
+                            transient_mjd=window, workers=4)
     except Exception as ex:
         summary.update(status="error", error=f"{type(ex).__name__}: {ex}", traceback=traceback.format_exc()[-2000:])
         (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1))
@@ -42,7 +48,7 @@ def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
         c.to_csv(out / f"host_{el.lower()}_combined.csv", index=False)
     host_model = any("host_flam" in f.rows for f in res.frames)
     summary.update(status="ok" if res.frames else "nothing", host_model=host_model,
-                   frames=[f.meta for f in res.frames], failed=res.failed)
+                   host_source=res.host_source, frames=[f.meta for f in res.frames], failed=res.failed)
     (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1, allow_nan=False))
     return name, f"{len(res.frames)} frames, {len(res.failed)} failed, host={'yes' if host_model else 'no'}"
 
