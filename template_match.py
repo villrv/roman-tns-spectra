@@ -12,7 +12,7 @@ Writes results/<name>/match.json, which build_site.py picks up.
 Host: the 12 EAZY FSPS templates (data/templates/eazy/) as a non-negative combination at each z on a
 log(1+z) grid; p(z) from chi^2 with the errors inflated by the best reduced chi^2 when that is > 1.
 
-Transient (mode == "transient"): one SN template at a time from sncosmo (SN Ia: Hsiao, SALT3-NIR, Pierel+18
+Transient (mode == "transient"): within +-0.02 (1+z) of the TNS redshift when TNS has one; one SN template at a time from sncosmo (SN Ia: Hsiao, SALT3-NIR, Pierel+18
 extended SALT2; core collapse: seven Vincenzi+19 host-corrected templates) plus, when the extraction has no
 host model, the EAZY host templates at the same z, all non-negative. The phase is held to what TNS allows:
 peak between 5 d before and 25 d after discovery (observer frame). The Vincenzi templates stop at 1.1 um
@@ -48,7 +48,7 @@ SN_TEMPLATES = [  # (sncosmo name, version or None, class, label)
     ("salt3-nir", None, "Ia", "SALT3-NIR"),
     ("salt2-extended", None, "Ia", "SALT2-ext (Pierel+18)"),
     ("v19-1999em-corr", None, "II", "SN 1999em (IIP)"),
-    ("v19-2008ax-corr", None, "Ibc", "SN 2008ax (IIb)"),
+    ("v19-2008ax-corr", None, "IIb", "SN 2008ax (IIb)"),
     ("v19-2007y-corr", None, "Ibc", "SN 2007Y (Ib)"),
     ("v19-2013ge-corr", None, "Ibc", "SN 2013ge (Ib/c)"),
     ("v19-2004gq-corr", None, "Ibc", "SN 2004gq (Ic)"),
@@ -76,7 +76,95 @@ def load_spectra(name):
             out.setdefault(kind, []).append(pd.DataFrame(dict(
                 element=el.upper(), lo=c.wl_lo * 10.0, hi=c.wl_hi * 10.0, wl=c.wavelength_nm * 10.0,
                 f=c.flam * SI_TO_CGS / UNIT, e=c.flam_err * SI_TO_CGS / UNIT)))
-    return {k: pd.concat(v, ignore_index=True) for k, v in out.items()}
+    return {k: align_grism(pd.concat(v, ignore_index=True)) for k, v in out.items()}
+
+
+GRISM_SHIFT_NM = -15.0  # grism minus prism: mean of the high-S/N transients (2026wpy -17.5, 2026zjg -12.5)
+
+
+def align_grism(spec):
+    """Put the grism on the prism's wavelength and flux scale.
+
+    The grism wavelength solution is offset and its flux scale differs, so where both elements overlap the
+    grism is shifted (nm grid) and scaled to best match the prism (chi^2 with both errors). The shift and scale
+    are kept in spec.attrs["grism_align"]; no change when there is no prism or too little overlap.
+    """
+    g, p = spec[spec.element == "GRISM"], spec[spec.element == "PRISM"]
+    spec.attrs["grism_align"] = None
+    if g.empty or p.empty:
+        return spec
+    trials = []
+    for dnm in np.arange(-30.0, 30.1, 2.5):
+        wl = g.wl.to_numpy() + 10 * dnm
+        m = (wl > p.wl.min()) & (wl < p.wl.max())
+        if m.sum() < 8:
+            continue
+        fp = np.interp(wl[m], p.wl, p.f)
+        ep = np.interp(wl[m], p.wl, p.e)
+        fg, eg = g.f.to_numpy()[m], g.e.to_numpy()[m]
+        w = 1 / (ep ** 2 + eg ** 2)
+        sc = float(np.sum(w * fp * fg) / np.sum(w * fg ** 2)) if np.sum(w * fg ** 2) > 0 else np.nan
+        if not np.isfinite(sc) or sc <= 0:
+            continue
+        chi2 = float(np.sum((fp - sc * fg) ** 2 / (ep ** 2 + (sc * eg) ** 2)))
+        trials.append(dict(shift_nm=float(dnm), scale=sc, chi2=chi2, chi2r=chi2 / m.sum(), n=int(m.sum())))
+    if not trials:
+        return spec
+    best = min(trials, key=lambda t: t["chi2"])
+    default = min(trials, key=lambda t: abs(t["shift_nm"] - GRISM_SHIFT_NM))
+    # keep the object's own shift only when it beats the default offset clearly (errors inflated by chi2r)
+    best["source"] = "this object"
+    if (default["chi2"] - best["chi2"]) / max(1.0, best["chi2r"]) < 9:
+        best = dict(default, source=f"default {GRISM_SHIFT_NM:+g} nm")
+    best = {k: (round(v, 3) if isinstance(v, float) else v) for k, v in best.items() if k != "chi2"}
+    if not (0.3 < best["scale"] < 3.0):
+        return spec
+    gi = spec.element == "GRISM"
+    for c in ("lo", "hi", "wl"):
+        spec.loc[gi, c] = spec.loc[gi, c] + 10 * best["shift_nm"]
+    spec.loc[gi, "f"] *= best["scale"]
+    spec.loc[gi, "e"] *= best["scale"]
+    spec.attrs["grism_align"] = best
+    return spec
+
+
+# Broad lines for classification (rest A). Paγ and He I 10830 are 11 nm apart, one 25 nm bin: one blend.
+DIAG_LINES = [("Hα", 6564.6), ("Paδ", 10052.1), ("He I 1.083 + Paγ", 10885.0), ("Paβ", 12821.6), ("Paα", 18756.1)]
+HYDROGEN = ("Hα", "Paβ", "Paα")  # unblended hydrogen lines
+LINE_VFWHM = (3000.0, 6000.0, 10000.0)  # km/s
+LINE_VSHIFT = (-3000.0, -1500.0, 0.0)   # km/s; P Cygni emission peaks sit at or blueward of rest
+
+
+def line_diagnostics(spec, z, snr_det=5.0):
+    """Broad Gaussian emission on a linear local continuum, per line, at a fixed z."""
+    from scipy.special import erf
+    lo0, hi0, wl0, f0, e0 = (spec[k].to_numpy() for k in ("lo", "hi", "wl", "f", "e"))
+    out = {}
+    for name, rest in DIAG_LINES:
+        best = None
+        for vs in LINE_VSHIFT:
+            mu = rest * (1 + z) * (1 + vs / 3e5)
+            m = np.abs(wl0 - mu) < 0.07 * mu  # +-7% window: about +-3 line widths
+            if m.sum() < 8:
+                continue
+            lo, hi, wl, f, e = lo0[m], hi0[m], wl0[m], f0[m], e0[m]
+            for vf in LINE_VFWHM:
+                sig = mu * vf / 3e5 / 2.3548
+                g = 0.5 * (erf((hi - mu) / (np.sqrt(2) * sig)) - erf((lo - mu) / (np.sqrt(2) * sig))) / (hi - lo)
+                A = np.column_stack([np.ones_like(wl), (wl - mu) / mu, g])
+                Aw, fw = A / e[:, None], f / e
+                coef, *_ = np.linalg.lstsq(Aw, fw, rcond=None)
+                chi2 = float(np.sum((fw - Aw @ coef) ** 2))
+                cov = np.linalg.inv(Aw.T @ Aw) * max(1.0, chi2 / max(len(f) - 3, 1))
+                if best is None or chi2 < best["chi2"]:
+                    best = dict(chi2=chi2, flux=float(coef[2]), err=float(np.sqrt(cov[2, 2])), vfwhm=vf, vshift=vs,
+                                n=int(m.sum()), cont=float(coef[0]))
+        if best is None:
+            continue
+        snr = best["flux"] / best["err"]
+        out[name] = dict(snr=round(snr, 1), flux=float(f"{best['flux']:.3g}"), ew_A=float(f"{best['flux'] / best['cont'] / (1 + z):.3g}") if best["cont"] > 0 else None,
+                         fwhm_kms=best["vfwhm"], shift_kms=best["vshift"], n=best["n"], detected=bool(snr >= snr_det))
+    return out
 
 
 # ---------------------------------------------------------------- templates
@@ -207,7 +295,7 @@ def fit_host(spec, temps):
     return summ
 
 
-def fit_transient(spec, phase_obs, temps, with_host, sn_cache):
+def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
     lo0, hi0, f0, e0 = (spec[k].to_numpy() for k in ("lo", "hi", "f", "e"))
     wl0, el0 = spec.wl.to_numpy(), spec.element.to_numpy()
     rows = []
@@ -225,7 +313,8 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache):
             if rng_name == "full" and cls != "Ia":
                 continue
             best = None
-            for z in SN_Z:
+            zgrid = SN_Z if z_ref is None else SN_Z[np.abs(SN_Z - z_ref) <= 0.02 * (1 + z_ref)]
+            for z in zgrid:
                 rlo, rhi = lo0 / (1 + z), hi0 / (1 + z)
                 m = (rlo >= max(rmin, wmin)) & (rhi <= min(rmax, wmax))
                 if m.sum() < 8:
@@ -248,7 +337,7 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache):
             sn_part = best["coef"][0] * col
             host_part = host_matrix(temps, lo0[m], hi0[m], z) @ best["coef"][1:] if with_host else np.zeros(m.sum())
             ndof = best["n"] - best["ncol"] - 2  # amplitudes + z + phase
-            rows.append(dict(template=name, label=label, cls=cls, range=rng_name, z=float(z), phase=best["phase"],
+            rows.append(dict(_mask=m, _mod=sn_part + host_part, template=name, label=label, cls=cls, range=rng_name, z=float(z), phase=best["phase"],
                              chi2=float(best["chi2"]), n=best["n"], ndof=int(ndof), chi2r=float(best["chi2"] / max(ndof, 1)),
                              host_frac=float(host_part.sum() / max((sn_part + host_part).sum(), 1e-30)),
                              model=dict(element=el0[m].tolist(), wl=[round(x / 1e4, 4) for x in wl0[m]],
@@ -263,8 +352,29 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache):
     for r in common:
         cls_chi2[r["cls"]] = min(cls_chi2.get(r["cls"], np.inf), r["chi2"])
     lik = {k: np.exp(-0.5 * (v - common[0]["chi2"]) / inflate) for k, v in cls_chi2.items()}
+    # Hydrogen lines outside the compared range decide H-rich vs H-poor, which the templates cannot see there.
+    z_lines = z_ref if z_ref is not None else common[0]["z"]
+    lines = line_diagnostics(spec, z_lines)
+    h_det = [k for k in HYDROGEN if lines.get(k, {}).get("detected")]
+    h_ia = h_det
+    if h_det and full:
+        # An SN Ia has near-IR emission of its own near Pa beta: ask whether the line survives once the best
+        # full-range Ia template is subtracted.
+        res = spec.copy()
+        res.loc[full[0]["_mask"], "f"] = res.f.to_numpy()[full[0]["_mask"]] - full[0]["_mod"]
+        res_lines = line_diagnostics(res[full[0]["_mask"]], z_lines)
+        h_ia = [k for k in h_det if res_lines.get(k, {}).get("detected")]
+    if h_det:
+        lik = {k: (0.0 if k == "Ibc" or (k == "Ia" and h_ia) else v) for k, v in lik.items()}
+        if sum(lik.values()) == 0:
+            lik = {k: 1.0 for k in ("II", "IIn", "IIb") if k in cls_chi2}
+    strip = lambda r: {k: v for k, v in r.items() if not k.startswith("_")}
+    common, full = [strip(r) for r in common], [strip(r) for r in full]
     tot = sum(lik.values())
-    return dict(best=common[0], ranking=[{k: v for k, v in r.items() if k != "model"} for r in common],
+    p_class = {k: round(float(v / tot), 3) for k, v in sorted(lik.items(), key=lambda kv: -kv[1])}
+    top = next(iter(p_class))
+    best = next(r for r in common if r["cls"] == top)  # best template of the most likely class, after the line checks
+    return dict(lines=lines, lines_z=float(z_lines), hydrogen=h_det, hydrogen_after_ia=h_ia, best=best, ranking=[{k: v for k, v in r.items() if k != "model"} for r in common],
                 ia_full=full[0] if full else None, p_class={k: round(float(v / tot), 3) for k, v in sorted(lik.items(), key=lambda kv: -kv[1])},
                 with_host=with_host, common_rest_um=[COMMON_REST[0] / 1e4, COMMON_REST[1] / 1e4], snr=float(np.median(f0 / e0)))
 
@@ -280,6 +390,7 @@ def match(name, temps, sn_cache, targets):
     t = targets.loc[name]
     out = dict(name=name, mode=summ.get("mode", t["mode"]), tns_z=None if pd.isna(t["z"]) else float(t["z"]),
                tns_type=t["type"] if isinstance(t["type"], str) else None, host_model=bool(summ.get("host_model")))
+    out["grism_align"] = {k: v.attrs.get("grism_align") for k, v in spec.items() if v.attrs.get("grism_align")} or None
     host_spec = spec.get("host") if "host" in spec else (spec["point"] if out["mode"] == "host" else None)
     if host_spec is not None:
         out["host"] = fit_host(host_spec, temps)
@@ -289,7 +400,7 @@ def match(name, temps, sn_cache, targets):
         mjds = [fr["mjd_mid"] for fr in summ.get("frames", []) if fr.get("mjd_mid") is not None]
         phase_obs = float(np.median(mjds) - disc) if mjds else float(t["phase_min"])
         out["phase_obs"] = phase_obs
-        out["transient"] = fit_transient(spec["point"], phase_obs, temps, with_host=not out["host_model"], sn_cache=sn_cache)
+        out["transient"] = fit_transient(spec["point"], phase_obs, temps, with_host=not out["host_model"], sn_cache=sn_cache, z_ref=out["tns_z"])
     return out
 
 
@@ -313,7 +424,9 @@ def main(names):
             msg += f" | SN skipped: {tr['skipped']}"
         elif tr:
             b = tr["best"]
-            msg += f" | SN {b['label']} z={b['z']:.3f} ph={b['phase']:+.0f} chi2r={b['chi2r']:.2f} P={tr['p_class']}"
+            msg += f" | SN {b['label']} z={b['z']:.3f} ph={b['phase']:+.0f} chi2r={b['chi2r']:.2f} P={tr['p_class']} H={tr['hydrogen']} lines={ {k: v['snr'] for k, v in tr['lines'].items()} }"
+        if res.get("grism_align"):
+            msg += f" | grism {res['grism_align']}"
         print(msg, flush=True)
 
 

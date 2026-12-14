@@ -41,7 +41,16 @@ It runs on its own with `uv run template_match.py [names...]`; the dependencies 
   Vincenzi+19 templates), plus the host templates when there is no host model, with the phase held to a peak
   5 d before to 25 d after discovery. All templates are compared over 0.30–1.09 µm rest (where the Vincenzi
   templates stop); the SN Ia templates are also fitted over everything they cover. Class percentages are
-  relative χ² likelihoods. There are no TDE, Iax or SLSN templates.
+  relative χ² likelihoods. There are no TDE, Iax or SLSN templates. With a TNS redshift, template redshifts
+  are held within ±0.02 (1+z) of it.
+- **Hydrogen check:** broad Gaussians on a local continuum for Hα, Paδ, He I 1.083 + Paγ (one blend at 25 nm
+  bins), Paβ and Paα. Hα, Paβ or Paα at ≥ 5σ rules out SN Ib/c, and SN Ia too unless the best full-range Ia
+  template accounts for the feature. This is what makes SN 2026wpy a Type II: its Paβ lies beyond 1.1 µm rest, where
+  the core-collapse templates stop.
+- **Grism:** its wavelength solution is offset. Before fitting, the grism is shifted and scaled onto the prism where
+  they overlap; the default shift is -15 nm (2026wpy -17.5, 2026zjg -12.5), replaced by the object's own only when
+  that is better by Δχ² > 9. The shift is recorded in match.json (`grism_align`); the site still shows the grism
+  as extracted.
 
 The EAZY templates are not committed (the eazy-photoz repository has no license file). Fetch them once:
 

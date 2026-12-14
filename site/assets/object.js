@@ -91,7 +91,9 @@ function spectrumCard(o) {
     legend.replaceChildren(...series.map((s) => el("span", {}, el("span", { class: "sw", style: `background:${s.color}` }), s.model ? `${s.label} (dashed)` : `${s.label} · median S/N ${s.snr}`)));
     plotSpectra(plot, series, { z: o.z, showLines: lines });
   }
-  card.append(el("h3", {}, "Spectrum"), bar, legend, plot, explain(o, sp));
+  const ga = o.match?.grism_align?.point || o.match?.grism_align?.host;
+  const gaNote = ga ? el("p", { class: "note" }, `Grism shown as extracted. For template matching it is shifted ${ga.shift_nm > 0 ? "+" : ""}${ga.shift_nm} nm and scaled ×${ga.scale} onto the prism (${ga.source}); the grism wavelength solution is offset.`) : "";
+  card.append(el("h3", {}, "Spectrum"), bar, legend, plot, explain(o, sp), gaNote);
   draw();
   addEventListener("resize", () => {}); // SVG scales with its viewBox
   return card;
@@ -135,13 +137,23 @@ function matchCard(o) {
     const t = m.transient;
     if (t.skipped) card.append(el("p", { class: "note" }, `Transient: no match (${t.skipped}).`));
     else {
+      const L = t.lines || {};
+      if (Object.keys(L).length) {
+        const hy = t.hydrogen?.length
+          ? `<b style="color:var(--good)">Hydrogen detected</b> (${t.hydrogen.join(", ")}): SN Ib/c ruled out${t.hydrogen_after_ia?.length ? ", and SN Ia too (the line remains after subtracting the best Ia template)" : "; SN Ia kept, because the best Ia template accounts for the feature"}.`
+          : "No hydrogen line detected at ≥ 5σ.";
+        card.append(el("p", { class: "small", html: hy }));
+        card.append(el("div", { class: "scroll", html: `<table class="frames rank"><thead><tr><th>Line (z = ${f3(t.lines_z)})</th><th class="num">S/N</th><th class="num">FWHM</th><th class="num">Peak offset</th></tr></thead><tbody>` +
+          Object.entries(L).map(([k, v]) => `<tr class="${v.detected ? "top" : ""}"><td>${k}</td><td class="num">${v.snr.toFixed(1)}</td><td class="num">${v.fwhm_kms.toLocaleString()} km/s</td><td class="num">${v.shift_kms.toLocaleString()} km/s</td></tr>`).join("") + "</tbody></table>" }));
+      }
       card.append(el("div", { class: "bars", html: "Class (relative likelihood): " +
         Object.entries(t.p_class).map(([k, v]) => `<span>${k} <b>${Math.round(100 * v)}%</b></span>`).join("") }));
-      const rows = t.ranking.slice(0, 8).map((r, i) => `<tr class="${i ? "" : "top"}"><td>${r.label}</td><td>${r.cls}</td><td class="num">${f3(r.z)}</td>
+      const rows = t.ranking.slice(0, 8).map((r, i) => `<tr class="${r.template === t.best.template ? "top" : ""}"><td>${r.label}</td><td>${r.cls}</td><td class="num">${f3(r.z)}</td>
         <td class="num">${r.phase >= 0 ? "+" : ""}${r.phase.toFixed(0)} d</td><td class="num">${r.chi2r.toFixed(2)}</td><td class="num">${r.n}</td><td class="num">${Math.round(100 * r.host_frac)}%</td></tr>`);
       card.append(el("div", { class: "scroll", html: `<table class="frames rank"><thead><tr><th>Template</th><th>Class</th><th class="num">z</th><th class="num">Phase</th><th class="num">χ²/dof</th><th class="num">Bins</th><th class="num">Host</th></tr></thead><tbody>${rows.join("")}</tbody></table>` }));
       const ia = t.ia_full;
-      card.append(el("p", { class: "note" }, `Every template is compared over the same rest range, ${t.common_rest_um[0]}–${t.common_rest_um[1]} µm (the core-collapse templates stop at 1.1 µm). ` +
+      card.append(el("p", { class: "note" }, (m.tns_z != null ? `Template redshifts are held within ±0.02 (1+z) of the TNS redshift. ` : "") + `Broad lines are fitted directly (Gaussian on a linear continuum, at the TNS redshift when there is one), because they fall where the core-collapse templates have no data. ` +
+        `Every template is compared over the same rest range, ${t.common_rest_um[0]}–${t.common_rest_um[1]} µm (the core-collapse templates stop at 1.1 µm). ` +
         (ia ? `Over all the wavelengths it covers, the best SN Ia template is ${ia.label} at z = ${f3(ia.z)}, ${ia.phase >= 0 ? "+" : ""}${ia.phase.toFixed(0)} d, χ²/dof ${ia.chi2r.toFixed(2)}. ` : "") +
         `Phase is days from peak (rest frame), allowed where peak falls 5 d before to 25 d after discovery. Class percentages are relative χ² likelihoods, not calibrated probabilities.`));
     }
