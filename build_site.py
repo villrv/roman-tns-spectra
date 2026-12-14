@@ -111,6 +111,19 @@ def main():
                         shutil.copy(RES / name / fname, OUT / "csv" / f"{name}_{kind}_{el}.csv")
             detail["spectra"] = spectra
             rec["spectra"] = {el: {k: v["snr"] for k, v in d.items()} for el, d in spectra.items()}
+            m_path = RES / name / "match.json"  # from template_match.py
+            if m_path.exists():
+                mt = json.loads(m_path.read_text())
+                h = mt.get("host") or {}
+                t = mt.get("transient") or {}
+                fit = {}
+                if "z_best" in h:
+                    fit.update(z=rnd(h["z_best"], 4), z_lo=rnd(h["z_lo"], 4), z_hi=rnd(h["z_hi"], 4), reliable=h["reliable"])
+                if "best" in t:
+                    fit.update(sn=t["best"]["label"], sn_cls=t["best"]["cls"], sn_z=rnd(t["best"]["z"], 3),
+                               p_cls=t["p_class"].get(t["best"]["cls"]))
+                rec["fit"] = detail["fit"] = fit or None
+                detail["match"] = mt
             (OUT / "objects" / f"{name}.json").write_text(json.dumps(deep(detail), separators=(",", ":"), allow_nan=False))
         catalog.append(rec)
     meta = dict(built=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), n=len(catalog),

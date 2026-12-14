@@ -1,4 +1,4 @@
-import { fmt, getJSON, el, hms, tnsUrl, plotSpectra } from "./common.js";
+import { fmt, getJSON, el, hms, tnsUrl, plotSpectra, plotPz } from "./common.js";
 
 const name = new URLSearchParams(location.search).get("name");
 const main = document.getElementById("main");
@@ -15,7 +15,7 @@ function header(o) {
   const facts = el("div", { class: "facts" });
   facts.innerHTML = `
     <span>Type <b>${o.type || "unclassified"}</b></span>
-    <span>z <b>${fmt.z(o.z)}</b></span>
+    <span>z <b>${fmt.z(o.z)}</b>${o.z == null && o.fit?.z != null ? ` · Roman fit <b>${fmt.z(o.fit.z)}</b>${o.fit.reliable ? "" : " (uncertain)"}` : ""}</span>
     <span>Discovered <b>${o.discdate}</b>${o.discmag != null ? ` at <b>${(+o.discmag).toFixed(1)}</b> mag` : ""}${o.group ? ` by ${o.group}` : ""}</span>
     <span class="mono">${hms(o.ra, o.dec)}</span>
     <span>Roman epoch <b>${fmt.phase(o.phase_min, o.phase_max)}</b></span>
@@ -59,7 +59,10 @@ function spectrumCard(o) {
   }
   let cur = els.includes("PRISM") ? "PRISM" : els[0];
   if (o.z == null && o.host?.host_z != null) o.z = o.host.host_z; // host redshift when TNS has none
+  if (o.z == null && o.fit?.reliable) o.z = o.fit.z; // our template-fit redshift when it is unambiguous
   let lines = o.z != null;
+  const fits = modelSeries(o);
+  let showFit = fits.length > 0;
   const legend = el("div", { class: "legend" });
   const plot = el("div");
   const bar = el("div", { class: "plotbar" });
@@ -71,7 +74,9 @@ function spectrumCard(o) {
   const lineChk = el("label", { class: "chk" }, el("input", { type: "checkbox", ...(lines ? { checked: "" } : {}), ...(o.z == null ? { disabled: "" } : {}) }),
     o.z == null ? "Line markers (needs z)" : `Mark lines at z = ${fmt.z(o.z)}`);
   lineChk.querySelector("input").addEventListener("change", (e) => { lines = e.target.checked; draw(); });
-  bar.append(segEl, lineChk);
+  const fitChk = el("label", { class: "chk" }, el("input", { type: "checkbox", ...(showFit ? { checked: "" } : { disabled: "" }) }), "Template fit");
+  fitChk.querySelector("input").addEventListener("change", (e) => { showFit = e.target.checked; draw(); });
+  bar.append(segEl, el("div", {}, lineChk, " ", fitChk));
 
   function draw() {
     const d = sp[cur];
@@ -79,12 +84,68 @@ function spectrumCard(o) {
     const showPoint = d.point && (o.mode === "transient" || !d.host);
     if (showPoint) series.push({ label: o.mode === "transient" ? "Transient" : "At TNS position", color: o.mode === "transient" ? css(COLORS.point) : css("var(--muted)"), ...d.point });
     if (d.host) series.push({ label: "Host", color: css(COLORS.host), ...d.host });
-    legend.replaceChildren(...series.map((s) => el("span", {}, el("span", { class: "sw", style: `background:${s.color}` }), `${s.label} · median S/N ${s.snr}`)));
+    if (showFit) for (const fs of fits) {
+      const k = fs.element.map((e, i) => (e === cur ? i : -1)).filter((i) => i >= 0);
+      if (k.length) series.push({ label: fs.label, color: css("var(--fit)"), model: true, wl: k.map((i) => fs.wl[i]), f: k.map((i) => fs.f[i]), e: k.map(() => 0) });
+    }
+    legend.replaceChildren(...series.map((s) => el("span", {}, el("span", { class: "sw", style: `background:${s.color}` }), s.model ? `${s.label} (dashed)` : `${s.label} · median S/N ${s.snr}`)));
     plotSpectra(plot, series, { z: o.z, showLines: lines });
   }
   card.append(el("h3", {}, "Spectrum"), bar, legend, plot, explain(o, sp));
   draw();
   addEventListener("resize", () => {}); // SVG scales with its viewBox
+  return card;
+}
+
+function modelSeries(o) {
+  const m = o.match, out = [];
+  if (!m) return out;
+  let tb = m.transient?.best;
+  if (tb?.cls === "Ia" && m.transient.ia_full) tb = m.transient.ia_full; // covers the whole spectrum, not just the common range
+  if (tb) out.push({ label: `${tb.label} at z = ${fmt.z(tb.z)}${m.transient.with_host ? " + host" : ""}`, ...tb.model });
+  else if (m.host?.model) out.push({ label: `Host templates at z = ${fmt.z(m.host.z_best)}`, ...m.host.model });
+  return out;
+}
+
+function matchCard(o) {
+  const m = o.match;
+  if (!m) return null;
+  const card = el("div", { class: "card" }, el("h3", {}, "Template match"));
+  const f3 = (x) => (x == null ? "—" : (+x).toFixed(3));
+  if (m.host) {
+    const h = m.host;
+    if (h.skipped) card.append(el("p", { class: "note" }, `Host redshift: not attempted (${h.skipped}).`));
+    else {
+      const verdict = h.reliable ? '<b class="ok" style="color:var(--good)">unambiguous</b>'
+        : '<b style="color:var(--warn)">not reliable</b>: other redshifts fit about as well';
+      const lines = Object.keys(h.lines || {}).filter((k) => k !== "[Fe II]");
+      card.append(el("div", { class: "facts", html:
+        `<span>Host z <b>${f3(h.z_best)}</b> (68%: ${f3(h.z_lo)}–${f3(h.z_hi)})</span><span>χ²/dof <b>${h.chi2r.toFixed(2)}</b></span>` +
+        `<span>Δχ² to next-best z <b>${h.dchi2_alt == null ? "—" : h.dchi2_alt.toFixed(1)}</b></span><span>${verdict}</span>` +
+        (lines.length ? `<span>Lines used: <b>${lines.join(", ")}</b></span>` : "") }));
+      const pzEl = el("div");
+      card.append(pzEl);
+      const marks = [];
+      if (m.tns_z != null) marks.push({ z: m.tns_z, label: "TNS" });
+      plotPz(pzEl, h.pz, marks);
+      card.append(el("p", { class: "note" }, `12 EAZY FSPS templates plus emission-line groups, fitted to the ${h.source === "host" ? "host" : "point-source"} spectrum at each redshift. "Unambiguous" needs one p(z) peak and Δχ² > 9 to any redshift more than 5% in (1+z) away.`));
+    }
+  }
+  if (m.transient) {
+    const t = m.transient;
+    if (t.skipped) card.append(el("p", { class: "note" }, `Transient: no match (${t.skipped}).`));
+    else {
+      card.append(el("div", { class: "bars", html: "Class (relative likelihood): " +
+        Object.entries(t.p_class).map(([k, v]) => `<span>${k} <b>${Math.round(100 * v)}%</b></span>`).join("") }));
+      const rows = t.ranking.slice(0, 8).map((r, i) => `<tr class="${i ? "" : "top"}"><td>${r.label}</td><td>${r.cls}</td><td class="num">${f3(r.z)}</td>
+        <td class="num">${r.phase >= 0 ? "+" : ""}${r.phase.toFixed(0)} d</td><td class="num">${r.chi2r.toFixed(2)}</td><td class="num">${r.n}</td><td class="num">${Math.round(100 * r.host_frac)}%</td></tr>`);
+      card.append(el("div", { class: "scroll", html: `<table class="frames rank"><thead><tr><th>Template</th><th>Class</th><th class="num">z</th><th class="num">Phase</th><th class="num">χ²/dof</th><th class="num">Bins</th><th class="num">Host</th></tr></thead><tbody>${rows.join("")}</tbody></table>` }));
+      const ia = t.ia_full;
+      card.append(el("p", { class: "note" }, `Every template is compared over the same rest range, ${t.common_rest_um[0]}–${t.common_rest_um[1]} µm (the core-collapse templates stop at 1.1 µm). ` +
+        (ia ? `Over all the wavelengths it covers, the best SN Ia template is ${ia.label} at z = ${f3(ia.z)}, ${ia.phase >= 0 ? "+" : ""}${ia.phase.toFixed(0)} d, χ²/dof ${ia.chi2r.toFixed(2)}. ` : "") +
+        `Phase is days from peak (rest frame), allowed where peak falls 5 d before to 25 d after discovery. Class percentages are relative χ² likelihoods, not calibrated probabilities.`));
+    }
+  }
   return card;
 }
 
@@ -124,7 +185,7 @@ async function run() {
     o = cat.objects.find((x) => x.name === name);
     if (!o) throw new Error(`${name} is not in the catalog.`);
   }
-  main.replaceChildren(...header(o), spectrumCard(o), el("div", { class: "grid2" }, downloadsCard(o), el("div", { class: "card note" },
+  main.replaceChildren(...header(o), spectrumCard(o), matchCard(o) || "", el("div", { class: "grid2" }, downloadsCard(o), el("div", { class: "card note" },
     el("h3", {}, "How to read this"),
     el("p", {}, "Wavelengths come from the CRDS optical model and the trace edges; fluxes from the CRDS sensitivity, tied to 2MASS stars in the same frame. Bins are 25 nm."),
     el("p", {}, "The host is a one-dimensional, grey profile from a Legacy Surveys z-band image, so its spectrum is smoothed by the galaxy's size along the dispersion."))), framesCard(o));
