@@ -21,7 +21,16 @@ function header(o) {
     <span>Roman epoch <b>${fmt.phase(o.phase_min, o.phase_max)}</b></span>
     <span><a href="${tnsUrl(o.name)}" target="_blank" rel="noopener">TNS page ↗</a></span>
     <span><a href="https://www.legacysurvey.org/viewer?ra=${o.ra}&dec=${o.dec}&layer=ls-dr10&zoom=15&mark=${o.ra},${o.dec}" target="_blank" rel="noopener">Legacy Surveys ↗</a></span>`;
-  return [h, facts];
+  const out = [h, facts];
+  if (o.host) {
+    const hz = o.host.host_z != null ? ` · z = ${fmt.z(o.host.host_z)}${o.host.host_z_err != null ? ` ± ${(+o.host.host_z_err).toFixed(3)}` : ""}` : "";
+    const sep = o.host.host_ra != null ? (3600 * Math.hypot((o.host.host_ra - o.ra) * Math.cos((o.dec * Math.PI) / 180), o.host.host_dec - o.dec)).toFixed(1) : null;
+    out.push(el("div", { class: "facts", html: `<span>Host <b>${o.host.host_name || "matched"}</b>${hz}</span>` +
+      (o.host.host_prob != null ? `<span>P(host) <b>${(+o.host.host_prob).toFixed(2)}</b></span>` : "") +
+      (sep != null ? `<span>offset <b>${sep}″</b></span>` : "") +
+      `<span class="muted">${o.host.host_catalog || ""} via ${o.host.host_plugin || "plugin"}</span>` }));
+  }
+  return out;
 }
 
 function explain(o, sp) {
@@ -49,6 +58,7 @@ function spectrumCard(o) {
     return card;
   }
   let cur = els.includes("PRISM") ? "PRISM" : els[0];
+  if (o.z == null && o.host?.host_z != null) o.z = o.host.host_z; // host redshift when TNS has none
   let lines = o.z != null;
   const legend = el("div", { class: "legend" });
   const plot = el("div");

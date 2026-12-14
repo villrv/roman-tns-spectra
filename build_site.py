@@ -66,6 +66,8 @@ def spectrum(path: Path):
 
 def main():
     tg = pd.read_csv(ROOT / "data/targets.csv")
+    hp = ROOT / "data/hosts.csv"  # from associate_hosts.py (a host-association plugin), when it has been run
+    hosts = pd.read_csv(hp).set_index("name") if hp.exists() else pd.DataFrame()
     if OUT.exists():
         shutil.rmtree(OUT)
     (OUT / "objects").mkdir(parents=True)
@@ -80,6 +82,10 @@ def main():
                    mode=t["mode"], n_prism=t["n_prism"], n_grism=t["n_grism"],
                    phase_min=clean(round(t["phase_min"], 1)), phase_max=clean(round(t["phase_max"], 1)),
                    status="pending", host_model=False, spectra={})
+        if name in hosts.index:
+            h = hosts.loc[name]
+            h = h.iloc[0] if isinstance(h, pd.DataFrame) else h
+            rec["host"] = {k: clean(v) if not isinstance(v, str) else v for k, v in h.items()}
         s_path = RES / name / "summary.json"
         if s_path.exists():
             s = json.loads(s_path.read_text())
