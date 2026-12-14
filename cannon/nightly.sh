@@ -27,7 +27,10 @@ echo "== $(date -u '+%F %T UTC') on $(hostname), job ${SLURM_JOB_ID:-none}"
 git -C "$SLITLESS" pull -q --ff-only
 cd "$REPO"
 git checkout -q "$BRANCH"
-git pull -q --ff-only
+# rebase rather than fast-forward: a run whose push was rejected leaves its commit here, and other sessions push
+# site changes to the same branch; in a rebase "theirs" is the local commit, so its data wins
+git fetch -q origin
+git rebase -q --autostash -X theirs "origin/$BRANCH" || { git rebase --abort; echo "cannot rebase onto origin/$BRANCH" >&2; exit 1; }
 
 # each object uses 4 download threads; run CPUS/4 objects at a time
 JOBS=$(( ${SLURM_CPUS_PER_TASK:-8} / 4 )); [ "$JOBS" -ge 1 ] || JOBS=1

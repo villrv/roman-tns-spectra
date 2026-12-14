@@ -167,7 +167,23 @@ def main():
            + (f", new Roman discoveries {', '.join(new_roman)}" if new_roman else ""))
     run(["git", "commit", "-q", "-m", msg])
     if a.push:
-        run(["git", "push", "-q"])
+        push(py, fit if (DATA / "templates" / "eazy").exists() else [])
+
+
+def push(py, fit, tries=3):
+    """Push; when someone pushed to the branch meanwhile (site or code changes), replay this run's commit on
+    top, keeping this run's data, then refit and rebuild with the code now checked out and push again."""
+    for i in range(tries):
+        if subprocess.run(["git", "push", "-q"], cwd=ROOT).returncode == 0:
+            return
+        log(f"push rejected (attempt {i + 1}); rebasing onto origin and rebuilding")
+        run(["git", "pull", "-q", "--rebase", "-X", "theirs"])  # in a rebase, "theirs" is this run's commit
+        if fit:
+            subprocess.run([py, "template_match.py", *fit], cwd=ROOT)
+        run([py, "build_site.py"])
+        run(["git", "add", "results", "site/data"])
+        run(["git", "commit", "-q", "--amend", "--no-edit"])
+    raise SystemExit("could not push; the commit is kept locally and the next run rebases it")
 
 
 if __name__ == "__main__":
