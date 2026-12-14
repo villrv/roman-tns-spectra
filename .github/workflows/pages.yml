@@ -1,0 +1,40 @@
+# Publishes site/ to GitHub Pages. The content comes from the `nightly` branch, which the Cannon job
+# (cannon/nightly.sh, 4 am US/Eastern) refreshes every night; this workflow lives on main so it can deploy.
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: "30 13 * * *"  # 13:30 UTC, after the nightly Cannon run (starts 09:00 UTC, 4 h limit)
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: "Branch whose site/ to publish"
+        default: nightly
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || 'nightly' }}
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
