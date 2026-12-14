@@ -34,8 +34,11 @@ def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
     disc = (pd.Timestamp(row["discdate"]) - pd.Timestamp("1858-11-17")) / pd.Timedelta(days=1)
     host, window = ("roman", (disc + WINDOW[0], disc + WINDOW[1])) if row["mode"] == "transient" else ("trace", None)
     try:
+        # host-only: centre on the nucleus, size the aperture to the galaxy, and keep doubled frames
+        # (a few-px second image barely changes a galaxy's profile)
         res = reduce_target(row["ra"], row["dec"], elements=("PRISM", "GRISM"), obs_ids=obs_ids, host=host,
-                            transient_mjd=window, workers=4)
+                            transient_mjd=window, workers=4, center_on_host=host == "trace",
+                            reject_doubled=host != "trace")
     except Exception as ex:
         summary.update(status="error", error=f"{type(ex).__name__}: {ex}", traceback=traceback.format_exc()[-2000:])
         (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1))
