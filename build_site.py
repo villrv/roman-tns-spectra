@@ -75,13 +75,33 @@ def spectrum(path: Path):
     if len(c) < 3:
         return None
     f, e = c.flam * SI_TO_CGS / UNIT, c.flam_err * SI_TO_CGS / UNIT
-    return dict(
+    out = dict(
         wl=[round(x / 1000, 4) for x in c.wavelength_nm],
         f=[float(f"{x:.4g}") for x in f], e=[float(f"{x:.3g}") for x in e],
         n=[int(x) for x in c.nframes],
         snr=round(float(np.nanmedian(f / e)), 1),
         unreliable=quality(c.flam / c.flam_err, c.chi2r) if "chi2r" in c else [],
     )
+    nat = native(path.with_name(path.stem + "_native.csv"))
+    if nat:
+        out["native"] = nat
+    return out
+
+
+def native(path: Path):
+    """Native-resolution stack (native.py), two detector rows per bin, for the page's rebin control; or None."""
+    if not path.exists():
+        return None
+    try:
+        c = pd.read_csv(path)
+    except pd.errors.EmptyDataError:
+        return None
+    c = c[np.isfinite(c.flam) & np.isfinite(c.flam_err) & (c.flam_err > 0)]
+    if len(c) < 3:
+        return None
+    f, e = c.flam * SI_TO_CGS / UNIT, c.flam_err * SI_TO_CGS / UNIT
+    return dict(wl=[round(x / 1000, 5) for x in c.wavelength_nm], lo=[round(x / 1000, 5) for x in c.wl_lo],
+                hi=[round(x / 1000, 5) for x in c.wl_hi], f=[float(f"{x:.4g}") for x in f], e=[float(f"{x:.3g}") for x in e])
 
 
 def main():
@@ -137,6 +157,8 @@ def main():
                     if sp:
                         spectra.setdefault(el.upper(), {})[kind] = sp
                         shutil.copy(RES / name / fname, OUT / "csv" / f"{name}_{kind}_{el}.csv")
+                        if "native" in sp:
+                            shutil.copy(RES / name / fname.replace(".csv", "_native.csv"), OUT / "csv" / f"{name}_{kind}_{el}_native.csv")
             # transients: one point-source spectrum per visit (visits.py); the table and the default view use
             # the best visit, never a stack across epochs
             visits = s.get("visits") or []
@@ -149,6 +171,9 @@ def main():
                         if sp:
                             vsp[EL] = sp
                             shutil.copy(RES / name / fname, OUT / "csv" / f"{name}_point_{EL.lower()}_v{v['k']}.csv")
+                            if "native" in sp:
+                                shutil.copy(RES / name / fname.replace(".csv", "_native.csv"),
+                                            OUT / "csv" / f"{name}_point_{EL.lower()}_v{v['k']}_native.csv")
                     dv.append(dict(k=v["k"], mjd=v["mjd"], phase=v["phase"], nframes=len(v["obs_ids"]), spectra=vsp,
                                    missing_frames=bool(v.get("missing_frames"))))
                 detail["visits"] = dv

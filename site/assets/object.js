@@ -49,6 +49,29 @@ function explain(o, sp) {
   return el("div", { class: "note" }, ...p.filter(Boolean).map((t) => el("p", {}, t)));
 }
 
+// Native spectra come in bins two detector rows wide (about one resolution element); the page groups k of
+// them with inverse-variance weights. "25" shows the pipeline's 25 nm stack instead.
+const BINS = [["1", "Native"], ["2", "×2"], ["4", "×4"], ["8", "×8"], ["25", "25 nm"]];
+function rebin(s, k) {
+  const n = s.native;
+  if (!n || k === "25") return s;
+  const kk = +k, wl = [], f = [], e = [];
+  for (let i = 0; i < n.f.length; i += kk) {
+    let sw = 0, sf = 0;
+    const j1 = Math.min(i + kk, n.f.length);
+    for (let j = i; j < j1; j++) { const w = 1 / (n.e[j] * n.e[j]); sw += w; sf += w * n.f[j]; }
+    if (sw > 0) { wl.push(+((n.lo[i] + n.hi[j1 - 1]) / 2).toFixed(5)); f.push(sf / sw); e.push(1 / Math.sqrt(sw)); }
+  }
+  const z = f.map((x, i) => x / e[i]).sort((a, b) => a - b);
+  return { ...s, wl, f, e, snr: z.length ? +z[Math.floor(z.length / 2)].toFixed(1) : s.snr };
+}
+// default: the finest binning whose median S/N per bin reaches 3, else the 25 nm stack
+function autoBin(s) {
+  if (!s?.native) return "25";
+  for (const [k] of BINS.slice(0, 4)) if (rebin(s, k).snr >= 3) return k;
+  return "25";
+}
+
 function spectrumCard(o) {
   const sp = o.spectra || {};
   const visits = (o.visits || []).filter((v) => Object.keys(v.spectra).length);
@@ -103,7 +126,14 @@ function spectrumCard(o) {
     vis = b.dataset.v === "all" ? "all" : +b.dataset.v;
     visEl.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); draw();
   });
-  bar.append(segEl, visEl, el("div", { class: "zctl" }, lineCtl, fitChk));
+  let binSel = null; // null: automatic, per element and visit
+  const binEl = el("div", { class: "seg", title: "Bin width: native is two detector rows per bin, about one resolution element (grism ~2.1 nm, prism 4-18 nm)" },
+    ...BINS.map(([k, t]) => el("button", { "data-v": k }, t)));
+  binEl.addEventListener("click", (ev) => {
+    const b = ev.target.closest("button"); if (!b) return;
+    binSel = b.dataset.v; draw();
+  });
+  bar.append(segEl, visEl, binEl, el("div", { class: "zctl" }, lineCtl, fitChk));
 
   function draw() {
     const d = sp[cur] || {};
@@ -122,6 +152,11 @@ function spectrumCard(o) {
       if (showPoint) series.push({ label: o.mode === "transient" ? "Transient" : "At TNS position", color: o.mode === "transient" ? css(COLORS.point) : css("var(--muted)"), ...d.point });
     }
     if (d.host) series.push({ label: visits.length ? "Host (all visits)" : "Host", color: css(COLORS.host), ...d.host });
+    const hasNative = series.some((x) => x.native);
+    const bin = binSel ?? autoBin(series.find((x) => x.native));
+    binEl.style.display = hasNative ? "" : "none";
+    binEl.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x.dataset.v === bin));
+    for (let i = 0; i < series.length; i++) series[i] = rebin(series[i], bin);
     if (showFit) for (const fs of modelSeries(o, vis)) {
       const k = fs.element.map((e, i) => (e === cur ? i : -1)).filter((i) => i >= 0);
       if (k.length) series.push({ label: fs.label, color: css("var(--fit)"), model: true, wl: k.map((i) => fs.wl[i]), f: k.map((i) => fs.f[i]), e: k.map(() => 0) });
@@ -239,14 +274,17 @@ function downloadsCard(o) {
   const links = [];
   for (const v of o.visits || [])
     for (const elx of Object.keys(v.spectra))
-      links.push(el("a", { href: `data/csv/${o.name}_point_${elx.toLowerCase()}_v${v.k}.csv`, download: "" }, `${elx.toLowerCase()} transient, visit ${v.k + 1} (CSV)`));
+      for (const nat of v.spectra[elx].native ? ["", "_native"] : [""])
+        links.push(el("a", { href: `data/csv/${o.name}_point_${elx.toLowerCase()}_v${v.k}${nat}.csv`, download: "" }, `${elx.toLowerCase()} transient, visit ${v.k + 1}${nat ? ", native" : ", 25 nm"} (CSV)`));
   for (const [elx, d] of Object.entries(o.spectra || {}))
     for (const kind of Object.keys(d))
-      if (!(o.visits && kind === "point")) links.push(el("a", { href: `data/csv/${o.name}_${kind}_${elx.toLowerCase()}.csv`, download: "" }, `${elx.toLowerCase()} ${kind === "point" ? (o.mode === "transient" ? "transient" : "point source") : "host"} (CSV)`));
+      if (!(o.visits && kind === "point"))
+        for (const nat of d[kind].native ? ["", "_native"] : [""])
+          links.push(el("a", { href: `data/csv/${o.name}_${kind}_${elx.toLowerCase()}${nat}.csv`, download: "" }, `${elx.toLowerCase()} ${kind === "point" ? (o.mode === "transient" ? "transient" : "point source") : "host"}${nat ? ", native" : ", 25 nm"} (CSV)`));
   links.push(el("a", { href: `data/objects/${o.name}.json` }, "all of it (JSON)"));
   return el("div", { class: "card" }, el("h3", {}, "Data"),
     el("div", { class: "downloads small" }, ...links),
-    el("p", { class: "note" }, "CSV columns: wavelength_nm, bin edges, flam and flam_err in W m⁻² nm⁻¹ (×100 for erg s⁻¹ cm⁻² Å⁻¹), rows and frames per bin."));
+    el("p", { class: "note" }, "CSV columns: wavelength_nm, bin edges, flam and flam_err in W m⁻² nm⁻¹ (×100 for erg s⁻¹ cm⁻² Å⁻¹), rows and frames per bin. Native files use bins two detector rows wide (about one resolution element); the 25 nm files are what the template fits use."));
 }
 
 async function run() {

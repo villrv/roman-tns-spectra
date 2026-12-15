@@ -57,6 +57,8 @@ def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
     if row["mode"] == "transient":  # one point-source spectrum per visit, never stacked across epochs
         from visits import split
         summary = split(out, summary, disc)
+    from native import write as write_native  # the same stacks at native resolution, for the site
+    write_native(out, summary)
     (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1, allow_nan=False))
     return name, f"{len(res.frames)} frames, {len(res.failed)} failed, host={'yes' if host_model else 'no'}"
 

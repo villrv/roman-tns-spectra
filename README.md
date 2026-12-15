@@ -7,6 +7,7 @@ otherwise the host only.
     python targets.py        # data/targets.csv, data/exposures.csv from the roman-general footprint matches
     python run_batch.py      # results/<name>/ via roman-slitless (branch host-spectrum); resumable
     python run_batch.py --redo-nohost   # rerun objects extracted without a host model
+    python native.py         # *_native.csv: the same stacks in 2-detector-row bins (run_batch.py does this itself)
     uv run template_match.py # results/<name>/match.json: host z and SN type/z/phase (see below)
     python build_site.py     # site/data/
     python -m http.server 8765 --directory site
