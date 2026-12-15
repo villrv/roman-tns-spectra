@@ -10,8 +10,79 @@
   "r0102206123001002001_0001_wfi11_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 255.68345925735238,
+  "center_dec": 55.988509099765636,
+  "center_offset_arcsec": 3.5094576004376874,
+  "size_px": 70.02170621784555,
+  "center_image": "r0102206134001002001_0001_wfi11_f158"
+ },
  "frames": [
+  {
+   "obs_id": "r0102206086001001001_0001_wfi11_grism",
+   "element": "GRISM",
+   "detector": "WFI11",
+   "mjd_mid": 61318.015732569445,
+   "exptime": 97.68201,
+   "level": 2,
+   "x_direct": 1814.4509408982867,
+   "y_direct": 3537.3178139518127,
+   "trace_dx": 79.57679648700707,
+   "trace_tilt": 0.014208266121081442,
+   "trace_shift": 0.0,
+   "trace_refined_bands": 0,
+   "trace_snr": -3.9391076054252387,
+   "wavelength_from": "geometry",
+   "edge_slack": 13.88472702023273,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 3024.5824020470236,
+   "y_red": 3884.004857903265,
+   "stretch": 1.0146664177759641,
+   "y_blue_geometry": 3024.5824020470236,
+   "y_red_geometry": 3884.004857903265,
+   "geometry": {
+    "dx": {
+     "n": 3,
+     "rms": 14.8739
+    },
+    "tilt": {
+     "n": 3,
+     "rms": 0.0045
+    },
+    "blue": {
+     "n": 1,
+     "rms": null
+    },
+    "red": {
+     "n": 3,
+     "rms": 7.3339
+    }
+   },
+   "nstars_profile": 0,
+   "doubling": {
+    "n": 4,
+    "second": 0.5987333655357361,
+    "offset": 3,
+    "width": 2.7397173860282074
+   },
+   "tie": {
+    "dJ": 0.62,
+    "dH": 1.8544992149114847,
+    "eJ": null,
+    "eH": 0.04280219484070277,
+    "n": 2,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 79.60366184805886
+  },
   {
    "obs_id": "r0102206086001002001_0001_wfi11_grism",
    "element": "GRISM",
@@ -19,26 +90,29 @@
    "mjd_mid": 61318.017456336805,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 1844.3867900994853,
-   "y_direct": 3548.387871865518,
-   "trace_dx": 61.787114431359726,
-   "trace_tilt": 0.008564924844674719,
+   "x_direct": 1814.4465618150364,
+   "y_direct": 3536.5031071210424,
+   "trace_dx": 62.26055896813509,
+   "trace_tilt": 0.008671128951192719,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": 7.696513695048066,
-   "wavelength_from": "geometry",
-   "y_blue": 3029.1777480400283,
-   "y_red": 3878.56499781481,
-   "stretch": 1.0028184767116666,
-   "y_blue_geometry": 3029.1777480400283,
-   "y_red_geometry": 3878.56499781481,
+   "trace_snr": 84.33577283968792,
+   "wavelength_from": "blue edge",
+   "edge_slack": 13.88478201951716,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 3038.101536663537,
+   "y_red": 3901.1250401342686,
+   "stretch": 1.0189179497883492,
+   "y_blue_geometry": 3017.8314683314225,
+   "y_red_geometry": 3880.854971802154,
    "geometry": {
     "dx": {
-     "n": 14,
-     "rms": 0.291
+     "n": 15,
+     "rms": 0.2785
     },
     "tilt": {
-     "n": 14,
+     "n": 15,
      "rms": 0.0002
     },
     "blue": {
@@ -46,28 +120,31 @@
      "rms": 7.4257
     },
     "red": {
-     "n": 8,
-     "rms": 13.1108
+     "n": 7,
+     "rms": 2.574
     }
    },
    "nstars_profile": 5,
    "doubling": {
-    "n": 14,
-    "second": 0.10810872912406921,
+    "n": 15,
+    "second": 0.1082669049501419,
     "offset": 3,
-    "width": 1.7876881379591931
+    "width": 1.788801836940765
    },
    "tie": {
-    "dJ": 0.8117367692180526,
-    "dH": 0.7642075018968431,
-    "eJ": 0.033669677615348954,
-    "eH": 0.04112276789955519,
-    "n": 6,
+    "dJ": 0.7665081280544825,
+    "dH": 0.7796970961313185,
+    "eJ": 0.03511906689730134,
+    "eH": 0.0318935487523069,
+    "n": 7,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 56.24714887045899
   },
   {
    "obs_id": "r0102206123001002001_0001_wfi11_prism",
@@ -76,23 +153,26 @@
    "mjd_mid": 61318.16013052662,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 1844.4992495407291,
-   "y_direct": 3548.5968508988117,
-   "trace_dx": -8.187201402399971,
-   "trace_tilt": 0.008080342200185182,
-   "trace_shift": -0.7499999999999989,
-   "trace_refined_bands": 12,
-   "trace_snr": 32.2751399857688,
+   "x_direct": 1814.559035646349,
+   "y_direct": 3536.7121083243683,
+   "trace_dx": -8.47802870384837,
+   "trace_tilt": 0.008208092253867035,
+   "trace_shift": 0.0,
+   "trace_refined_bands": 0,
+   "trace_snr": 64.33428274938726,
    "wavelength_from": "edges",
-   "y_blue": 3616.4092197575783,
-   "y_red": 3425.504339067374,
-   "stretch": 0.9995019931424304,
-   "y_blue_geometry": 3617.8228788046786,
-   "y_red_geometry": 3428.384131956214,
+   "edge_slack": 13.88475969988906,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 3614.067021846033,
+   "y_red": 3424.770153699681,
+   "stretch": 0.9910830793002731,
+   "y_blue_geometry": 3605.7826204396474,
+   "y_red_geometry": 3416.3135637893533,
    "geometry": {
     "dx": {
      "n": 21,
-     "rms": 0.6856
+     "rms": 0.6852
     },
     "tilt": {
      "n": 22,
@@ -122,13 +202,15 @@
     "n": 5,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -90,
+    90
+   ],
+   "host_profile_sum": 13.762664724914078
   }
  ],
  "failed": {
-  "r0102206086001001001_0001_wfi11_grism": "extract: doubled traces: a second image +3 px across the dispersion at about 57% of the first (median of 3 stars), from a pointing jump during the exposure",
-  "r0102206123001001001_0001_wfi11_prism": "extract: no star traces to fit the geometry"
+  "r0102206123001001001_0001_wfi11_prism": "extract: none of the 1 star traces is isolated (a doubled or crowded frame?)"
  }
 }

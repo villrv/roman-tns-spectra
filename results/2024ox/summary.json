@@ -10,7 +10,15 @@
   "r0102206123001002001_0001_wfi15_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 255.55352145257987,
+  "center_dec": 56.19683537840222,
+  "center_offset_arcsec": 0.9180218252039493,
+  "size_px": 82.37053710454086,
+  "center_image": "r0102206134001002001_0001_wfi15_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102206086001002001_0001_wfi15_grism",
@@ -19,19 +27,22 @@
    "mjd_mid": 61318.017456336805,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 3076.6947628576613,
-   "y_direct": 294.25206608191183,
-   "trace_dx": 113.55700802070933,
-   "trace_tilt": 0.028764060419784417,
+   "x_direct": 3070.2524144417557,
+   "y_direct": 288.23684322111717,
+   "trace_dx": 113.66784567438485,
+   "trace_tilt": 0.02880107746854218,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": -1.0559503750345767,
+   "trace_snr": 454.42214913360874,
    "wavelength_from": "geometry",
-   "y_blue": -172.2058027923439,
-   "y_red": 742.2610375881444,
-   "stretch": 1.0796538847467394,
-   "y_blue_geometry": -172.2058027923439,
-   "y_red_geometry": 742.2610375881444,
+   "edge_slack": 8.016553814949361,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": -178.22102569354047,
+   "y_red": 736.2458146983656,
+   "stretch": 1.0796538847602197,
+   "y_blue_geometry": -178.22102569354047,
+   "y_red_geometry": 736.2458146983656,
    "geometry": {
     "dx": {
      "n": 7,
@@ -53,9 +64,9 @@
    "nstars_profile": 2,
    "doubling": {
     "n": 7,
-    "second": 0.09171092510223389,
+    "second": 0.09064580500125885,
     "offset": 3,
-    "width": 1.5203423924635318
+    "width": 1.507319953031901
    },
    "tie": {
     "dJ": 0.8924510746869814,
@@ -65,14 +76,17 @@
     "n": 1,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 67.5941059172601
   }
  ],
  "failed": {
-  "r0102206086001001001_0001_wfi15_grism": "extract: doubled traces: a second image +3 px across the dispersion at about 73% of the first (median of 1 stars), from a pointing jump during the exposure",
+  "r0102206086001001001_0001_wfi15_grism": "extract: the star geometry has no edge planes",
   "r0102206123001001001_0001_wfi15_prism": "extract: no star traces to fit the geometry",
-  "r0102206123001002001_0001_wfi15_prism": "extract: doubled traces: a second image +3 px across the dispersion at about 88% of the first (median of 4 stars), from a pointing jump during the exposure"
+  "r0102206123001002001_0001_wfi15_prism": "extract: none of the 5 star traces is isolated (a doubled or crowded frame?)"
  }
 }

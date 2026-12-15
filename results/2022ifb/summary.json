@@ -7,7 +7,15 @@
   "r0102209012001001001_0001_wfi07_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 247.72934940975708,
+  "center_dec": 46.51499505034313,
+  "center_offset_arcsec": 0.408301190509238,
+  "size_px": 68.69806990018753,
+  "center_image": "r0102209019001001001_0001_wfi07_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102209012001001001_0001_wfi07_prism",
@@ -16,23 +24,26 @@
    "mjd_mid": 61356.194610179395,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 3366.890281801219,
-   "y_direct": 2069.304727560307,
-   "trace_dx": 109.40832912138295,
-   "trace_tilt": -0.025356013305956594,
-   "trace_shift": -1.4249999999999994,
+   "x_direct": 3363.97539068065,
+   "y_direct": 2071.758161414035,
+   "trace_dx": 109.37791947816049,
+   "trace_tilt": -0.025387921732058328,
+   "trace_shift": 1.4500000000000028,
    "trace_refined_bands": 12,
-   "trace_snr": 77.48995712849374,
-   "wavelength_from": "red edge",
-   "y_blue": 2200.626645134109,
-   "y_red": 2015.7408066718556,
-   "stretch": 0.9679886830484468,
-   "y_blue_geometry": 2198.781739625916,
-   "y_red_geometry": 2013.8959011636628,
+   "trace_snr": 189.16427353749742,
+   "wavelength_from": "edges",
+   "edge_slack": 4.45128743340581,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 2202.3090234524616,
+   "y_red": 2015.0443237608522,
+   "stretch": 0.9804434538827717,
+   "y_blue_geometry": 2201.257110326433,
+   "y_red_geometry": 2016.373190241918,
    "geometry": {
     "dx": {
      "n": 11,
-     "rms": 0.1602
+     "rms": 0.1603
     },
     "tilt": {
      "n": 12,
@@ -50,7 +61,7 @@
    "nstars_profile": 11,
    "doubling": {
     "n": 12,
-    "second": 0.07622184604406357,
+    "second": 0.07645229995250702,
     "offset": -3,
     "width": 1.632754267152475
    },
@@ -62,9 +73,12 @@
     "n": 4,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -85,
+    85
+   ],
+   "host_profile_sum": 22.85628657720479
   }
  ],
  "failed": {}

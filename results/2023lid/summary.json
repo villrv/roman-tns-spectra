@@ -7,7 +7,15 @@
   "r0102209004001001001_0001_wfi10_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 248.44924977469327,
+  "center_dec": 48.41787151044111,
+  "center_offset_arcsec": 3.4000285389264358,
+  "size_px": 90.69713384354515,
+  "center_image": "r0102209027001001001_0001_wfi10_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102209004001001001_0001_wfi10_prism",
@@ -16,27 +24,30 @@
    "mjd_mid": 61356.17440190393,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 3565.064390192266,
-   "y_direct": 2295.488259525343,
-   "trace_dx": -8.870535499342841,
-   "trace_tilt": 0.0013811887553153346,
-   "trace_shift": 0.0,
-   "trace_refined_bands": 0,
-   "trace_snr": 0.19432133810026933,
+   "x_direct": 3535.2506628235997,
+   "y_direct": 2303.369422969805,
+   "trace_dx": -9.123458692626722,
+   "trace_tilt": 0.0018765373843714034,
+   "trace_shift": 0.32500000000000195,
+   "trace_refined_bands": 4,
+   "trace_snr": 647.0854349554269,
    "wavelength_from": "geometry",
-   "y_blue": 2428.1980792800464,
-   "y_red": 2244.115461353372,
-   "stretch": 0.9637833399302312,
-   "y_blue_geometry": 2428.1980792800464,
-   "y_red_geometry": 2244.115461353372,
+   "edge_slack": 9.881749379948701,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 2436.120000975848,
+   "y_red": 2252.066206516426,
+   "stretch": 0.9636324317247229,
+   "y_blue_geometry": 2436.120000975848,
+   "y_red_geometry": 2252.066206516426,
    "geometry": {
     "dx": {
      "n": 10,
-     "rms": 0.2784
+     "rms": 0.2823
     },
     "tilt": {
      "n": 12,
-     "rms": 0.0004
+     "rms": 0.0006
     },
     "blue": {
      "n": 9,
@@ -50,21 +61,24 @@
    "nstars_profile": 8,
    "doubling": {
     "n": 12,
-    "second": 0.057364191859960556,
-    "offset": -3,
+    "second": 0.05760825052857399,
+    "offset": 3,
     "width": 1.5427263541931604
    },
    "tie": {
     "dJ": 0.6489601128512135,
     "dH": 0.642720992762241,
-    "eJ": 0.017330063735364047,
+    "eJ": 0.01733004052671401,
     "eH": 0.038164102651732264,
     "n": 4,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -126,
+    126
+   ],
+   "host_profile_sum": 25.463381107657444
   }
  ],
  "failed": {}

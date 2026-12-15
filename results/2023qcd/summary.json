@@ -7,7 +7,10 @@
   "r0104801003001001001_0001_wfi02_grism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace"
+ },
  "frames": [
   {
    "obs_id": "r0104801003001001001_0001_wfi02_grism",
@@ -18,17 +21,20 @@
    "level": 2,
    "x_direct": 1427.4473387395874,
    "y_direct": 56.47913234829025,
-   "trace_dx": -19.798723730329108,
-   "trace_tilt": -0.007525683243098479,
+   "trace_dx": -19.79872371508783,
+   "trace_tilt": -0.007525683243107081,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": -1.185565117991267,
+   "trace_snr": 484.8143832045498,
    "wavelength_from": "geometry",
-   "y_blue": -400.35804512643415,
-   "y_red": 561.5728480883313,
-   "stretch": 1.1356917275262874,
-   "y_blue_geometry": -400.35804512643415,
-   "y_red_geometry": 561.5728480883313,
+   "edge_slack": 0.0,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": -400.3580449784316,
+   "y_red": 561.5728480535658,
+   "stretch": 1.1356917273105047,
+   "y_blue_geometry": -400.3580449784316,
+   "y_red_geometry": 561.5728480535658,
    "geometry": {
     "dx": {
      "n": 10,
@@ -55,16 +61,19 @@
     "width": 1.579033205155422
    },
    "tie": {
-    "dJ": 0.6990750434166273,
-    "dH": 0.528055827071702,
-    "eJ": 0.018304347001351202,
-    "eH": 0.04610136969375375,
+    "dJ": 0.699075043499171,
+    "dH": 0.5280558272927234,
+    "eJ": 0.018304346973360853,
+    "eH": 0.04610136969473627,
     "n": 5,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 33.47978186810369
   }
  ],
  "failed": {}

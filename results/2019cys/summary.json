@@ -7,7 +7,15 @@
   "r0102209006001001001_0001_wfi15_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 247.5045144160108,
+  "center_dec": 47.79928737927028,
+  "center_offset_arcsec": 0.3794309043520611,
+  "size_px": 57.10403791632927,
+  "center_image": "r0102209025001001001_0001_wfi15_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102209006001001001_0001_wfi15_prism",
@@ -16,19 +24,22 @@
    "mjd_mid": 61356.179511984956,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 513.8735106487682,
-   "y_direct": 1471.6432178011573,
-   "trace_dx": -88.92450929890941,
-   "trace_tilt": 0.03772897819664595,
-   "trace_shift": 0.0,
-   "trace_refined_bands": -13,
-   "trace_snr": 25.520167099085562,
-   "wavelength_from": "geometry",
-   "y_blue": 1501.7405667540947,
-   "y_red": 1301.3247427040192,
-   "stretch": 1.0492975081155795,
-   "y_blue_geometry": 1501.7405667540947,
-   "y_red_geometry": 1301.3247427040192,
+   "x_direct": 516.0597318637774,
+   "y_direct": 1468.8364415804754,
+   "trace_dx": -88.90336732777985,
+   "trace_tilt": 0.03771894439562487,
+   "trace_shift": 0.5500000000000025,
+   "trace_refined_bands": 13,
+   "trace_snr": 388.4904007518998,
+   "wavelength_from": "edges",
+   "edge_slack": 4.807359520326486,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 1492.1386438136237,
+   "y_red": 1293.6060257309614,
+   "stretch": 1.0394377910087034,
+   "y_blue_geometry": 1498.9023533703958,
+   "y_red_geometry": 1298.4787938381605,
    "geometry": {
     "dx": {
      "n": 7,
@@ -55,16 +66,19 @@
     "width": 1.498628676323542
    },
    "tie": {
-    "dJ": 0.4788341379674401,
+    "dJ": 0.4788341381004537,
     "dH": 0.7,
-    "eJ": 0.0003484801706731668,
+    "eJ": 0.0003484802598343213,
     "eH": null,
     "n": 2,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -75,
+    75
+   ],
+   "host_profile_sum": 16.261377883044403
   }
  ],
  "failed": {}

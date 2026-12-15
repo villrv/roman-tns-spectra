@@ -7,7 +7,15 @@
   "r0102209002001001001_0001_wfi17_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 248.58799402672486,
+  "center_dec": 49.235532758796175,
+  "center_offset_arcsec": 4.705690313646188,
+  "size_px": 49.893818950342855,
+  "center_image": "r0102209029001001001_0001_wfi17_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102209002001001001_0001_wfi17_prism",
@@ -16,31 +24,34 @@
    "mjd_mid": 61356.16923385995,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 2646.1926519217973,
-   "y_direct": 878.7355546040483,
-   "trace_dx": -104.58624034430244,
-   "trace_tilt": 0.03455557669661696,
-   "trace_shift": -0.6749999999999988,
+   "x_direct": 2684.399480972341,
+   "y_direct": 901.1567680383414,
+   "trace_dx": -104.17492810742856,
+   "trace_tilt": 0.034136954951207256,
+   "trace_shift": 0.3750000000000022,
    "trace_refined_bands": 12,
-   "trace_snr": 87.05967189851121,
-   "wavelength_from": "edges",
-   "y_blue": 973.2484457578779,
-   "y_red": 781.6872491552016,
-   "stretch": 1.002938202108253,
-   "y_blue_geometry": 967.8316840001622,
-   "y_red_geometry": 774.3782697834613,
+   "trace_snr": 1314.7238887147507,
+   "wavelength_from": "red edge",
+   "edge_slack": 24.420608000510924,
+   "row_reject": null,
+   "rows_rejected": 0,
+   "y_blue": 974.683528856816,
+   "y_red": 783.2990628940393,
+   "stretch": 1.0020129107998783,
+   "y_blue_geometry": 988.6703808306419,
+   "y_red_geometry": 797.2859148678651,
    "geometry": {
     "dx": {
-     "n": 8,
-     "rms": 0.5275
+     "n": 6,
+     "rms": 0.5955
     },
     "tilt": {
-     "n": 8,
+     "n": 6,
      "rms": 0.0003
     },
     "blue": {
-     "n": 8,
-     "rms": 0.8613
+     "n": 6,
+     "rms": 0.7908
     },
     "red": {
      "n": 6,
@@ -49,10 +60,10 @@
    },
    "nstars_profile": 6,
    "doubling": {
-    "n": 8,
-    "second": 0.06988289207220078,
+    "n": 6,
+    "second": 0.07285881042480469,
     "offset": 3,
-    "width": 1.627664732503252
+    "width": 1.632884940980737
    },
    "tie": {
     "dJ": 0.40007812927684583,
@@ -62,9 +73,12 @@
     "n": 1,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -138,
+    138
+   ],
+   "host_profile_sum": 58.76078395041684
   }
  ],
  "failed": {}
