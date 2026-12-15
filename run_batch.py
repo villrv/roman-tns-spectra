@@ -52,7 +52,8 @@ def one(row: dict, obs_ids: list[str], row_reject: float | None = None) -> tuple
         c.to_csv(out / f"host_{el.lower()}_combined.csv", index=False)
     host_model = any("host_flam" in f.rows for f in res.frames)
     summary.update(status="ok" if res.frames else "nothing", host_model=host_model,
-                   host_source=res.host_source, frames=[f.meta for f in res.frames], failed=res.failed)
+                   host_source=res.host_source, light_offset=getattr(res, "light_offset", None),
+                   frames=[f.meta for f in res.frames], failed=res.failed)
     summary = jsonable(summary)
     if row["mode"] == "transient":  # one point-source spectrum per visit, never stacked across epochs
         from visits import split
