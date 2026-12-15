@@ -41,7 +41,8 @@ It runs on its own with `uv run template_match.py [names...]`; the dependencies 
   Vincenzi+19 templates), plus the host templates when there is no host model, with the phase held to a peak
   5 d before to 25 d after discovery. All templates are compared over 0.30–1.09 µm rest (where the Vincenzi
   templates stop); the SN Ia templates are also fitted over everything they cover. Class percentages are
-  relative χ² likelihoods. There are no TDE, Iax or SLSN templates. With a TNS redshift, template redshifts
+  relative χ² likelihoods. There are no TDE, Iax or SLSN templates. Spectra with median S/N per bin < 5, or with 20% of bins below
+  -2σ (a bad extraction), are not classified: fits to noise give confident-looking but meaningless classes. With a TNS redshift, template redshifts
   are held within ±0.02 (1+z) of it.
 - **Hydrogen check:** broad Gaussians on a local continuum for Hα, Paδ, He I 1.083 + Paγ (one blend at 25 nm
   bins), Paβ and Paα. Hα, Paβ or Paα at ≥ 5σ rules out SN Ib/c, and SN Ia too unless the best full-range Ia

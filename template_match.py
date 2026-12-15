@@ -313,7 +313,26 @@ def fit_host(spec, temps, z_fix=None):
     return summ
 
 
+MIN_SN_MEDIAN_SNR = 5.0  # median per-bin S/N of the point-source spectrum below which no SN fit is attempted
+MAX_NEG_FRAC = 0.2       # as build_site.py's "unreliable": this fraction of bins below -2 sigma means a bad extraction
+
+
+def transient_gate(spec):
+    """Reason not to classify this spectrum, or None. Template fits to noise give confident-looking but
+    meaningless classes, so low-S/N or badly extracted spectra are not fitted."""
+    z = (spec.f / spec.e).to_numpy()
+    med, neg = float(np.median(z)), float(np.mean(z < -2))
+    if neg >= MAX_NEG_FRAC:
+        return f"bad extraction: {neg:.0%} of bins below -2 sigma"
+    if med < MIN_SN_MEDIAN_SNR:
+        return f"median S/N per bin {med:.1f} < {MIN_SN_MEDIAN_SNR:g}"
+    return None
+
+
 def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
+    why = transient_gate(spec)
+    if why:
+        return dict(skipped=f"not classified: {why}", snr=float(np.median(spec.f / spec.e)))
     lo0, hi0, f0, e0 = (spec[k].to_numpy() for k in ("lo", "hi", "f", "e"))
     wl0, el0 = spec.wl.to_numpy(), spec.element.to_numpy()
     rows = []
@@ -424,6 +443,9 @@ def match(name, temps, sn_cache, targets):
             out["visits"].append(dict(k=v["k"], phase_obs=v["phase"], transient=fit_transient(
                 vs["point"], v["phase"], temps, with_host=not out["host_model"], sn_cache=sn_cache, z_ref=out["tns_z"])))
         best = next((v for v in out["visits"] if v["k"] == summ.get("best_visit")), None)
+        fitted = [v for v in out["visits"] if v["transient"] and "best" in v["transient"]]
+        if fitted and (best is None or "best" not in (best["transient"] or {})):
+            best = max(fitted, key=lambda v: v["transient"]["snr"])  # the pipeline's pick failed the S/N cut
         if best:
             out["best_visit"], out["phase_obs"], out["transient"] = best["k"], best["phase_obs"], best["transient"]
     elif out["mode"] == "transient" and "point" in spec:
