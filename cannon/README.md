@@ -64,6 +64,8 @@ Logs go to `$B/logs/roman-tns-nightly-<jobid>.out`; Slurm mails on failure.
 ## Knobs
 
 - `nightly.py --max-pending N` (default 20): objects that were never extracted, added per night on top of new ones.
+- `--max-retry N` (default 30): objects whose last extraction errored (IRSA/MAST timeouts) or whose worker died
+  (out of memory), retried after everything else.
 - `--max-extract N` (default 60): cap per night; the rest are listed under `deferred` and wait for the next night.
 - `--no-commit`, `--dry-run` for testing; drop `--push` in `nightly.sh` to keep commits on the cluster.
 - `BASE`, `REPO`, `SLITLESS`, `BRANCH`, `ENVFILE` environment variables override the paths in `nightly.sh`.

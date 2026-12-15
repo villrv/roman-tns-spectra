@@ -91,14 +91,46 @@ def main():
     # few exposures first, so the site fills up quickly
     todo.sort(key=lambda t: len(t[1]))
     print(f"{len(todo)} objects to extract", flush=True)
-    with ProcessPoolExecutor(a.jobs) as pool:
-        futs = {pool.submit(one, r, o, a.row_reject): r["name"] for r, o in todo}
+    crashed = run_pool(todo, a.jobs, a.row_reject)
+    if crashed:
+        # A worker killed for memory breaks the whole pool, and every object still queued is reported crashed with
+        # it; rerun those one at a time, each in a pool of its own, so only an object that cannot fit alone fails.
+        print(f"{len(crashed)} crashed; rerunning them one at a time", flush=True)
+        for t in crashed:
+            for r, _ in run_pool([t], 1, a.row_reject, label="rerun "):
+                mark_crashed(r["name"])
+
+
+def run_pool(todo, jobs, row_reject, label=""):
+    """Extract todo in a pool of `jobs` fresh processes (one per object, so memory is returned between objects);
+    returns the (row, obs_ids) whose worker died."""
+    crashed = []
+    with ProcessPoolExecutor(jobs, max_tasks_per_child=1) as pool:
+        futs = {pool.submit(one, r, o, row_reject): (r, o) for r, o in todo}
         for i, fu in enumerate(as_completed(futs), 1):
+            r = futs[fu][0]
             try:
                 name, msg = fu.result()
             except Exception as e:  # a crashed worker must not stop the batch
-                name, msg = futs[fu], f"crashed: {e}"
-            print(f"[{i}/{len(todo)}] {name}: {msg}", flush=True)
+                name, msg = r["name"], f"crashed: {e}"
+                crashed.append(futs[fu])
+            print(f"{label}[{i}/{len(todo)}] {name}: {msg}", flush=True)
+    return crashed
+
+
+def mark_crashed(name):
+    """Record that the last run of `name` died (out of memory, most likely). A previous result is kept for the site,
+    with last_run saying it is stale; with none, the summary is an error. Either way nightly.py retries it."""
+    s = RES / name / "summary.json"
+    prev = json.loads(s.read_text()) if s.exists() else None
+    run = dict(status="crashed", date=pd.Timestamp.now("UTC").isoformat(timespec="seconds"),
+               error="worker process died (out of memory?)")
+    if prev and prev.get("status") in ("ok", "nothing"):
+        prev["last_run"] = run
+    else:
+        prev = dict(name=name, status="error", error=run["error"], last_run=run)
+    s.parent.mkdir(parents=True, exist_ok=True)
+    s.write_text(json.dumps(prev, indent=1))
 
 
 if __name__ == "__main__":

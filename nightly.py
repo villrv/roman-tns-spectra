@@ -48,14 +48,16 @@ def run(cmd):
     subprocess.run(cmd, cwd=ROOT, check=True)
 
 
-def plan(tg, ex, old_tg, roman, max_pending):
+def plan(tg, ex, old_tg, roman, max_pending, max_retry=30):
     """Which objects to extract and which to re-fit, with the reason for each.
 
     New exposures and mode changes are judged against what each object's results/<name>/summary.json says was
     extracted (its "requested" exposures and "mode"), not against yesterday's tables, so an object deferred by
-    --max-extract is still picked up the next night."""
+    --max-extract is still picked up the next night. An object whose last extraction ended in an error (an IRSA or
+    MAST timeout, say) or whose worker died (run_batch.mark_crashed) is retried, up to max_retry a night, after everything else: its summary lists the exposures
+    it requested, so without this it would look done."""
     good = ex[~ex.bad_wcs].groupby("name")["obs_id"].apply(set)
-    why, pending = {}, []
+    why, pending, failed = {}, [], []
     for r in tg.itertuples():
         s = RES / r.name / "summary.json"
         if not s.exists():
@@ -70,6 +72,8 @@ def plan(tg, ex, old_tg, roman, max_pending):
             why[r.name] = f"{len(new)} new exposure(s)"
         elif prev.get("mode") and prev["mode"] != r.mode:
             why[r.name] = f"mode {prev['mode']} -> {r.mode}"
+        elif prev.get("status") == "error" or (prev.get("last_run") or {}).get("status") == "crashed":
+            failed.append(r.name)
     o = tg.merge(old_tg, on="name", how="inner", suffixes=("", "_old"))
     # Priority: Roman discoveries, then objects seen near discovery (transient mode, earliest epoch first)
     rank = tg.set_index("name")
@@ -82,6 +86,10 @@ def plan(tg, ex, old_tg, roman, max_pending):
     for n in sorted(pending, key=key)[:max_pending]:
         why[n] = "never extracted"
     extract = sorted(why, key=key)
+    retry = sorted(failed, key=key)[:max_retry]
+    for n in retry:
+        why[n] = "retry after error"
+    extract += retry  # last, so --max-extract defers retries before new work
     changed = ((o.type.fillna("").astype(str) != o.type_old.fillna("").astype(str))
                | (o.z.round(5).fillna(-1) != o.z_old.round(5).fillna(-1)))
     refit = sorted(set(o.name[changed]) - set(extract))
@@ -95,6 +103,7 @@ def main():
     ap.add_argument("--no-commit", action="store_true")
     ap.add_argument("--jobs", type=int, default=3, help="objects extracted in parallel")
     ap.add_argument("--max-pending", type=int, default=20, help="never-extracted objects to add per night")
+    ap.add_argument("--max-retry", type=int, default=30, help="objects whose last extraction errored, retried per night")
     ap.add_argument("--max-extract", type=int, default=60, help="cap on objects extracted per night")
     a = ap.parse_args()
 
@@ -116,7 +125,7 @@ def main():
     roman = cm.roman_discoveries(tns, known)
     new_roman = sorted(set(roman.name) - set(known.name if known is not None else []))
 
-    extract, why, refit = plan(tg, ex, old_tg, roman, a.max_pending)
+    extract, why, refit = plan(tg, ex, old_tg, roman, a.max_pending, a.max_retry)
     skipped = extract[a.max_extract:]
     extract = extract[:a.max_extract]
     report = dict(date=date, n_tns=len(tns), n_exposures=len(exps), mjd_last=round(float(exps.mjd.max()), 3),
