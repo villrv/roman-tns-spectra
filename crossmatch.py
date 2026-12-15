@@ -2,7 +2,8 @@
 
     fetch_tns(path)        TNS public-objects zip (needs TNS_BOT_ID, TNS_BOT_NAME, TNS_API_KEY in the environment)
     read_tns(path)         that zip as a DataFrame
-    fetch_slitless()       every public Level-2 PRISM and GRISM exposure on MAST, with its detector polygon
+    fetch_slitless()       every public Level-2 PRISM and GRISM exposure on MAST's search or its public S3 bucket,
+                           with its detector polygon
     match(tns, exps)       one row per (TNS object, exposure) whose footprint holds the object
     build_targets(...)     data/targets.csv and data/exposures.csv rows, as targets.py has always written them
     roman_discoveries(...) TNS objects discovered by Roman, merged into data/roman_discoveries.csv
@@ -72,11 +73,97 @@ def tap(query: str, maxrec: int = 500000) -> pd.DataFrame:
     return df
 
 
-def fetch_slitless() -> pd.DataFrame:
+def fetch_slitless(cache: Path | None = None) -> pd.DataFrame:
+    """MAST's search, plus the L2 slitless files already on MAST's public S3 bucket that the search does not
+    list yet (it lagged the bucket by about a week in December 2026, and missed some exposures outright).
+    Those are described from their own ASDF headers; `cache` keeps what was read, so each file is read once."""
     t = tap("SELECT obs_id, filters, s_ra, s_dec, t_min, t_exptime, s_region FROM dbo.ObsPointing "
             "WHERE obs_collection='ROMAN' AND calib_level=2 AND filters IN ('PRISM', 'GRISM')")
     t = t.rename(columns={"filters": "element", "t_min": "mjd", "t_exptime": "exptime"})
-    return t.sort_values("mjd").reset_index(drop=True)
+    t["source"] = "mast"
+    try:
+        extra = s3_slitless(set(t.obs_id), cache)
+    except Exception as ex:  # the bucket listing is a bonus: never lose the night over it
+        print(f"S3 listing failed ({type(ex).__name__}: {ex}); MAST search only")
+        extra = t.iloc[:0]
+    return pd.concat([t, extra], ignore_index=True).sort_values("mjd").reset_index(drop=True)
+
+
+S3 = "https://stpubdata.s3.amazonaws.com/"
+S3_COLS = ["obs_id", "element", "s_ra", "s_dec", "mjd", "exptime", "s_region"]
+
+
+def _s3_get(url: str, **kw) -> requests.Response:
+    """GET with retries: the bucket drops the odd connection under parallel listing."""
+    import time
+
+    for k in range(5):
+        try:
+            return requests.get(url, timeout=120, **kw)
+        except requests.RequestException:
+            if k == 4:
+                raise
+            time.sleep(2 * (k + 1))
+
+
+def _s3_list(prefix: str, delimiter: bool) -> tuple[list[str], list[str]]:
+    """(sub-prefixes, keys) under a prefix of the public bucket, all pages."""
+    subs, keys, token = [], [], None
+    while True:
+        q = {"list-type": "2", "prefix": prefix, **({"delimiter": "/"} if delimiter else {}),
+             **({"continuation-token": token} if token else {})}
+        r = _s3_get(S3, params=q)
+        r.raise_for_status()
+        subs += re.findall(r"<Prefix>([^<]*)</Prefix>", r.text)[1:]
+        keys += re.findall(r"<Key>([^<]*)</Key>", r.text)
+        token = (re.findall(r"<NextContinuationToken>([^<]*)<", r.text) or [None])[0]
+        if not token:
+            return subs, keys
+
+
+def _s3_header(key: str) -> dict | None:
+    """Pointing, start time and footprint from the YAML tree at the head of an L2 ASDF file."""
+    try:
+        r = _s3_get(S3 + key, headers={"Range": "bytes=0-196607"})
+    except requests.RequestException:
+        return None  # tried again next night
+    if r.status_code not in (200, 206):
+        return None
+    text = r.content.decode(errors="replace")
+    reg = re.search(r"s_region: *'?(POLYGON ICRS[-\d.\seE+]+)", text)  # flow-style YAML: may wrap lines
+    exp = re.search(r"\bexposure:.*?start_time: !time/time-[\d.]+ ([\dT:.-]+)", text, re.S)
+    dur = re.search(r"\bexposure_time: ([\d.]+)", text)
+    if not (reg and exp):
+        return None
+    v = _polygons(reg.group(1))[0]
+    ra0 = v[0, 0]
+    return dict(s_ra=float((ra0 + np.mean((v[:, 0] - ra0 + 180) % 360 - 180)) % 360), s_dec=float(v[:, 1].mean()),
+                mjd=float((pd.Timestamp(exp.group(1)) - MJD0) / pd.Timedelta(days=1)),
+                exptime=float(dur.group(1)) if dur else np.nan, s_region=" ".join(reg.group(1).split()))
+
+
+def s3_slitless(known: set[str], cache: Path | None = None) -> pd.DataFrame:
+    """L2 PRISM/GRISM exposures on the public bucket (roman/public/<program>/L2/) that are not in `known`."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    progs, _ = _s3_list("roman/public/", True)
+    with ThreadPoolExecutor(8) as ex:
+        keys = [k for _, ks in ex.map(lambda p: _s3_list(p + "L2/", False), progs) for k in ks]
+    keys = {k.rsplit("/", 1)[1][:-len("_cal.asdf")]: k for k in keys if re.search(r"_(grism|prism)_cal\.asdf$", k)}
+    want = {o: k for o, k in keys.items() if o not in known}
+    old = pd.read_csv(cache) if cache is not None and cache.exists() else pd.DataFrame(columns=S3_COLS)
+    old = old[old.obs_id.isin(want)]
+    todo = [o for o in want if o not in set(old.obs_id)]
+    with ThreadPoolExecutor(8) as ex:
+        heads = list(ex.map(lambda o: _s3_header(want[o]), todo))
+    new = pd.DataFrame([dict(obs_id=o, element=o.rsplit("_", 1)[1].upper(), **h) for o, h in zip(todo, heads) if h],
+                       columns=S3_COLS)
+    out = pd.concat([old, new], ignore_index=True)
+    if cache is not None:
+        out.to_csv(cache, index=False, float_format="%.6f")
+    print(f"S3: {len(keys)} slitless L2 files, {len(want)} not in MAST's search; {len(new)} headers read, "
+          f"{len(todo) - len(new)} unreadable")
+    return out.assign(source="s3")
 
 
 def _polygons(region: str):

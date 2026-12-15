@@ -6,7 +6,8 @@
 
 Steps
   1. Fetch the TNS public-objects table (bot credentials from the environment) and the list of every public
-     Level-2 PRISM/GRISM exposure on MAST; cross-match by detector footprint (crossmatch.py).
+     Level-2 PRISM/GRISM exposure on MAST (its search, plus files on its public S3 bucket the search
+     does not list yet); cross-match by detector footprint (crossmatch.py).
   2. Compare with the committed data/exposures.csv. Objects to (re)extract: new objects, objects with new
      exposures, objects whose window/mode changed, plus up to --max-pending never-extracted ones.
      Roman discoveries go first, then objects with exposures near discovery.
@@ -101,10 +102,10 @@ def main():
         sys.exit("another nightly run is still going")
 
     date = datetime.now(timezone.utc).strftime("%Y-%m-%d")
-    log("fetching TNS and the MAST slitless exposure list")
+    log("fetching TNS and the slitless exposure list (MAST search + public S3 bucket)")
     cm.fetch_tns(TNS_ZIP)
     tns = cm.read_tns(TNS_ZIP)
-    exps = cm.fetch_slitless()
+    exps = cm.fetch_slitless(DATA / "s3_slitless.csv")
     log(f"{len(tns)} TNS objects, {len(exps)} L2 slitless exposures (MJD {exps.mjd.min():.1f}-{exps.mjd.max():.1f})")
     tg, ex = cm.build_targets(tns, cm.match(tns, exps))
     old_tg = pd.read_csv(DATA / "targets.csv") if (DATA / "targets.csv").exists() else tg.iloc[:0]
@@ -158,7 +159,7 @@ def main():
 
     if a.no_commit:
         return
-    run(["git", "add", "data/targets.csv", "data/exposures.csv", "data/roman_discoveries.csv", "data/nightly",
+    run(["git", "add", "data/targets.csv", "data/exposures.csv", "data/roman_discoveries.csv", "data/s3_slitless.csv", "data/nightly",
          "results", "site/data"])
     if subprocess.run(["git", "diff", "--cached", "--quiet"], cwd=ROOT).returncode == 0:
         log("nothing changed")

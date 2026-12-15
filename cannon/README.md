@@ -2,7 +2,10 @@
 
 `cannon/nightly.sh` runs `nightly.py` once a night as a Slurm cron job (`scrontab`):
 
-1. download the TNS public-objects table and the list of every public L2 prism/grism exposure on MAST;
+1. download the TNS public-objects table and the list of every public L2 prism/grism exposure: MAST's search, plus
+   the files on MAST's public S3 bucket (`stpubdata/roman/public/<program>/L2/`) that the search does not list yet
+   (in Dec 2026 it lagged the bucket by about a week). Those are described from their own ASDF headers, cached in
+   `data/s3_slitless.csv` so each file is read once;
 2. cross-match them by detector footprint, so it picks up both new TNS objects (Roman discoveries first)
    and new Roman pointings on older transients;
 3. extract the new and changed objects with roman-slitless, fit templates, rebuild `site/`;
