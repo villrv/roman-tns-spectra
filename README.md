@@ -43,7 +43,9 @@ It runs on its own with `uv run template_match.py [names...]`; the dependencies 
   templates stop); the SN Ia templates are also fitted over everything they cover. Class percentages are
   relative χ² likelihoods. There are no TDE, Iax or SLSN templates. Spectra with median S/N per bin < 5, or with 20% of bins below
   -2σ (a bad extraction), are not classified: fits to noise give confident-looking but meaningless classes. With a TNS redshift, template redshifts
-  are held within ±0.02 (1+z) of it.
+  are held within ±0.02 (1+z) of it. Bins a template does not cover count as χ² = 1 each, so a redshift that
+  pushes most of the spectrum outside the template cannot win by fitting fewer points, and a fit needs 15 bins.
+  Without a TNS redshift, where type, redshift and phase are all free, only a fit with χ²/dof ≤ 3 is classified.
 - **Hydrogen check:** broad Gaussians on a local continuum for Hα, Paδ, He I 1.083 + Paγ (one blend at 25 nm
   bins), Paβ and Paα. Hα, Paβ or Paα at ≥ 5σ rules out SN Ib/c, and SN Ia too unless the best full-range Ia
   template accounts for the feature. This is what makes SN 2026wpy a Type II: its Paβ lies beyond 1.1 µm rest, where

@@ -315,6 +315,8 @@ def fit_host(spec, temps, z_fix=None):
 
 MIN_SN_MEDIAN_SNR = 5.0  # median per-bin S/N of the point-source spectrum below which no SN fit is attempted
 MAX_NEG_FRAC = 0.2       # as build_site.py's "unreliable": this fraction of bins below -2 sigma means a bad extraction
+MAX_FREE_Z_CHI2R = 3.0   # without a TNS redshift the type, z and phase are all free: only a good fit counts
+MIN_FIT_BINS = 15        # fewer bins than this inside a template's range: no classification
 
 
 def transient_gate(spec):
@@ -354,7 +356,7 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
             for z in zgrid:
                 rlo, rhi = lo0 / (1 + z), hi0 / (1 + z)
                 m = (rlo >= max(rmin, wmin)) & (rhi <= min(rmax, wmax))
-                if m.sum() < 8:
+                if m.sum() < MIN_FIT_BINS:
                     continue
                 lo, hi, f, e = lo0[m], hi0[m], f0[m], e0[m]
                 Hm = host_matrix(temps, lo, hi, z) if with_host else None
@@ -365,8 +367,11 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
                     coef, chi2 = solve(A, f, e)
                     if coef[0] <= 0:
                         continue
-                    if best is None or chi2 < best["chi2"]:
-                        best = dict(chi2=chi2, z=z, phase=float(phases[ip]), n=int(m.sum()), coef=coef, mask=m, ncol=A.shape[1])
+                    # bins outside the template's range count as chi2 = 1 each, so that a redshift or template
+                    # covering less of the spectrum does not win just by fitting fewer points
+                    score = chi2 + (len(f0) - m.sum())
+                    if best is None or score < best["score"]:
+                        best = dict(score=score, chi2=chi2, z=z, phase=float(phases[ip]), n=int(m.sum()), coef=coef, mask=m, ncol=A.shape[1])
             if best is None:
                 continue
             m, z = best["mask"], best["z"]
@@ -375,20 +380,21 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
             host_part = host_matrix(temps, lo0[m], hi0[m], z) @ best["coef"][1:] if with_host else np.zeros(m.sum())
             ndof = best["n"] - best["ncol"] - 2  # amplitudes + z + phase
             rows.append(dict(_mask=m, _mod=sn_part + host_part, template=name, label=label, cls=cls, range=rng_name, z=float(z), phase=best["phase"],
-                             chi2=float(best["chi2"]), n=best["n"], ndof=int(ndof), chi2r=float(best["chi2"] / max(ndof, 1)),
+                             chi2=float(best["chi2"]), score=float(best["score"]), n=best["n"], ndof=int(ndof), chi2r=float(best["chi2"] / max(ndof, 1)),
                              host_frac=float(host_part.sum() / max((sn_part + host_part).sum(), 1e-30)),
                              model=dict(element=el0[m].tolist(), wl=[round(x / 1e4, 4) for x in wl0[m]],
                                         f=[float(f"{x:.4g}") for x in sn_part + host_part],
                                         sn=[float(f"{x:.4g}") for x in sn_part])))
-    common = sorted([r for r in rows if r["range"] == "common"], key=lambda r: r["chi2"])
-    full = sorted([r for r in rows if r["range"] == "full"], key=lambda r: r["chi2"])
+    common = sorted([r for r in rows if r["range"] == "common"], key=lambda r: r["score"])
+    full = sorted([r for r in rows if r["range"] == "full"], key=lambda r: r["score"])
     if not common:
-        return dict(skipped=f"no template covers rest phase near {phase_obs:+.0f} d (observer, from discovery)")
+        return dict(skipped=f"not classified: no template covers {MIN_FIT_BINS}+ bins near rest phase {phase_obs:+.0f} d (observer, from discovery)",
+                    snr=float(np.median(f0 / e0)))
     inflate = max(1.0, common[0]["chi2r"])
     cls_chi2 = {}
     for r in common:
-        cls_chi2[r["cls"]] = min(cls_chi2.get(r["cls"], np.inf), r["chi2"])
-    lik = {k: np.exp(-0.5 * (v - common[0]["chi2"]) / inflate) for k, v in cls_chi2.items()}
+        cls_chi2[r["cls"]] = min(cls_chi2.get(r["cls"], np.inf), r["score"])
+    lik = {k: np.exp(-0.5 * (v - common[0]["score"]) / inflate) for k, v in cls_chi2.items()}
     # Hydrogen lines outside the compared range decide H-rich vs H-poor, which the templates cannot see there.
     z_lines = z_ref if z_ref is not None else common[0]["z"]
     lines = line_diagnostics(spec, z_lines)
@@ -411,6 +417,9 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
     p_class = {k: round(float(v / tot), 3) for k, v in sorted(lik.items(), key=lambda kv: -kv[1])}
     top = next(iter(p_class))
     best = next(r for r in common if r["cls"] == top)  # best template of the most likely class, after the line checks
+    if z_ref is None and best["chi2r"] > MAX_FREE_Z_CHI2R:
+        return dict(skipped=f"not classified: no TNS redshift and the best fit ({best['label']}, z={best['z']:.3f}) has chi2r {best['chi2r']:.1f} > {MAX_FREE_Z_CHI2R:g}",
+                    snr=float(np.median(f0 / e0)))
     return dict(lines=lines, lines_z=float(z_lines), hydrogen=h_det, hydrogen_after_ia=h_ia, best=best, ranking=[{k: v for k, v in r.items() if k != "model"} for r in common],
                 ia_full=full[0] if full else None, p_class={k: round(float(v / tot), 3) for k, v in sorted(lik.items(), key=lambda kv: -kv[1])},
                 with_host=with_host, common_rest_um=[COMMON_REST[0] / 1e4, COMMON_REST[1] / 1e4], snr=float(np.median(f0 / e0)))
