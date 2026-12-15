@@ -9,7 +9,8 @@
 2. cross-match them by detector footprint, so it picks up both new TNS objects (Roman discoveries first)
    and new Roman pointings on older transients;
 3. extract the new and changed objects with roman-slitless, fit templates, rebuild `site/`;
-4. commit `data/`, `results/` and `site/data/` and push to the `nightly` branch.
+4. commit `data/`, `results/` and `site/data/` and push to the `nightly` branch; that push deploys the site
+   (`.github/workflows/pages-nightly.yml`).
 
 Each night's summary is in `data/nightly/<date>.json`: new targets, new Roman discoveries, what was extracted and why.
 Nothing heavy stays on disk: L2 frames are range-read into memory, and the TNS table is kept zipped

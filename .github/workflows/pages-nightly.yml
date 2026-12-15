@@ -1,0 +1,34 @@
+# Publishes site/ to GitHub Pages whenever a push to `nightly` changes it: the Cannon job (cannon/nightly.sh,
+# 4 am US/Eastern) and site edits both land there. The github-pages environment allows `main` and `nightly`.
+# main's pages.yml stays for manual dispatches of another branch.
+name: Deploy site from nightly
+
+on:
+  push:
+    branches: [nightly]
+    paths: ["site/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false  # a deploy in flight finishes; a newer push queued behind it replaces older queued ones
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deployment
+        uses: actions/deploy-pages@v4
