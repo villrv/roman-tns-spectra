@@ -7,7 +7,10 @@
   "r0104801003001001001_0001_wfi02_grism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace"
+ },
  "frames": [
   {
    "obs_id": "r0104801003001001001_0001_wfi02_grism",
@@ -22,7 +25,7 @@
    "trace_tilt": -0.007525683243098479,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": -1.185565117991267,
+   "trace_snr": 484.814383189002,
    "wavelength_from": "geometry",
    "y_blue": -400.35804512643415,
    "y_red": 561.5728480883313,
@@ -62,9 +65,12 @@
     "n": 5,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 33.47978185340926
   }
  ],
  "failed": {}

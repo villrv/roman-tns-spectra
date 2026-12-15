@@ -1,0 +1,89 @@
+{
+ "name": "2023lgk",
+ "ra": 273.02475008,
+ "dec": 58.83343513,
+ "mode": "host",
+ "requested": [
+  "r0102206088001001001_0001_wfi18_grism",
+  "r0102206088001002001_0001_wfi18_grism",
+  "r0102206121001001001_0001_wfi18_prism",
+  "r0102206121001002001_0001_wfi18_prism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 273.0241546443327,
+  "center_dec": 58.83324220207975,
+  "center_offset_arcsec": 1.3088382828047487,
+  "size_px": 73.29235594854197,
+  "center_image": "r0102206136001002001_0001_wfi18_f158"
+ },
+ "frames": [
+  {
+   "obs_id": "r0102206088001002001_0001_wfi18_grism",
+   "element": "GRISM",
+   "detector": "WFI18",
+   "mjd_mid": 61318.02718522569,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 35.199713305235946,
+   "y_direct": 3901.3818244419153,
+   "trace_dx": 255.72216017730202,
+   "trace_tilt": 0.05559592990606636,
+   "trace_shift": 0.5000000000000022,
+   "trace_refined_bands": 13,
+   "trace_snr": 220.5405111122305,
+   "wavelength_from": "blue edge",
+   "y_blue": 3368.876952931134,
+   "y_red": 4212.195149063615,
+   "stretch": 0.9956531241233537,
+   "y_blue_geometry": 3368.391931639936,
+   "y_red_geometry": 4211.710127772417,
+   "geometry": {
+    "dx": {
+     "n": 10,
+     "rms": 0.5088
+    },
+    "tilt": {
+     "n": 10,
+     "rms": 0.0004
+    },
+    "blue": {
+     "n": 4,
+     "rms": 6.3821
+    },
+    "red": {
+     "n": 6,
+     "rms": 1.6586
+    }
+   },
+   "nstars_profile": 1,
+   "doubling": {
+    "n": 10,
+    "second": 0.11672262847423553,
+    "offset": 3,
+    "width": 1.813445491317554
+   },
+   "tie": {
+    "dJ": 0.6196938451092233,
+    "dH": 0.47039760961509813,
+    "eJ": 0.24891122839947996,
+    "eH": 0.10537299634822736,
+    "n": 7,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -122,
+    122
+   ],
+   "host_profile_sum": 58.55048621198374
+  }
+ ],
+ "failed": {
+  "r0102206088001001001_0001_wfi18_grism": "extract: none of the 4 star traces is isolated (a doubled or crowded frame?)",
+  "r0102206121001001001_0001_wfi18_prism": "extract: the trace is too close to the detector edge for a profile",
+  "r0102206121001002001_0001_wfi18_prism": "extract: the trace is too close to the detector edge for a profile"
+ }
+}

@@ -7,7 +7,15 @@
   "r0102209015001001001_0001_wfi13_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 246.37828287845775,
+  "center_dec": 45.01769933844297,
+  "center_offset_arcsec": 3.51227741999877,
+  "size_px": 115.20999870106355,
+  "center_image": "r0102209016001001001_0001_wfi13_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102209015001001001_0001_wfi13_prism",
@@ -16,31 +24,31 @@
    "mjd_mid": 61356.20227597801,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 1955.036503101151,
-   "y_direct": 2923.8139851853393,
-   "trace_dx": -60.40849844167642,
-   "trace_tilt": 0.017746052215337163,
+   "x_direct": 1926.0794546297711,
+   "y_direct": 2937.044593250726,
+   "trace_dx": -60.57740342480443,
+   "trace_tilt": 0.01774420684814549,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": 0.6414432195838597,
+   "trace_snr": 89.22569777565924,
    "wavelength_from": "geometry",
-   "y_blue": 3058.2322343227966,
-   "y_red": 2875.469658339079,
-   "stretch": 0.956872125569201,
-   "y_blue_geometry": 3058.2322343227966,
-   "y_red_geometry": 2875.469658339079,
+   "y_blue": 3071.4183770939067,
+   "y_red": 2888.7461993282923,
+   "stretch": 0.9563988364691852,
+   "y_blue_geometry": 3071.4183770939067,
+   "y_red_geometry": 2888.7461993282923,
    "geometry": {
     "dx": {
-     "n": 10,
-     "rms": 0.6529
+     "n": 8,
+     "rms": 0.5171
     },
     "tilt": {
-     "n": 10,
+     "n": 8,
      "rms": 0.0003
     },
     "blue": {
-     "n": 9,
-     "rms": 4.1823
+     "n": 7,
+     "rms": 3.2621
     },
     "red": {
      "n": 8,
@@ -49,10 +57,10 @@
    },
    "nstars_profile": 7,
    "doubling": {
-    "n": 10,
-    "second": 0.08201199769973755,
+    "n": 8,
+    "second": 0.08538645505905151,
     "offset": 3,
-    "width": 1.6563550882305642
+    "width": 1.6887681721791457
    },
    "tie": {
     "dJ": 0.6401119941777829,
@@ -62,9 +70,12 @@
     "n": 3,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 36.93427566929072
   }
  ],
  "failed": {}

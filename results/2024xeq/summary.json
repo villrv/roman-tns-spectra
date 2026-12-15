@@ -1,0 +1,148 @@
+{
+ "name": "2024xeq",
+ "ra": 40.00265,
+ "dec": -49.6162728571,
+ "mode": "host",
+ "requested": [
+  "r0102204007001001001_0001_wfi11_grism",
+  "r0102204007001002001_0001_wfi11_grism",
+  "r0102204042001001001_0001_wfi11_prism",
+  "r0102204042001002001_0001_wfi11_prism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 40.000968744450724,
+  "center_dec": -49.61682123420052,
+  "center_offset_arcsec": 4.390337514333409,
+  "size_px": 94.57543107856553,
+  "center_image": "r0102204055001002001_0001_wfi11_f158"
+ },
+ "frames": [
+  {
+   "obs_id": "r0102204007001002001_0001_wfi11_grism",
+   "element": "GRISM",
+   "detector": "WFI11",
+   "mjd_mid": 61317.498607991896,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 1418.3363945826359,
+   "y_direct": 3702.952423917492,
+   "trace_dx": 79.0846800915753,
+   "trace_tilt": 0.010142258495454134,
+   "trace_shift": 0.0,
+   "trace_refined_bands": 0,
+   "trace_snr": 221.37329942406146,
+   "wavelength_from": "geometry",
+   "y_blue": 3177.7027305500983,
+   "y_red": 4045.5656378278445,
+   "stretch": 1.0246315316148125,
+   "y_blue_geometry": 3177.7027305500983,
+   "y_red_geometry": 4045.5656378278445,
+   "geometry": {
+    "dx": {
+     "n": 6,
+     "rms": 0.3885
+    },
+    "tilt": {
+     "n": 6,
+     "rms": 0.0002
+    },
+    "blue": {
+     "n": 4,
+     "rms": 2.6039
+    },
+    "red": {
+     "n": 4,
+     "rms": 3.544
+    }
+   },
+   "nstars_profile": 2,
+   "doubling": {
+    "n": 6,
+    "second": 0.06286406517028809,
+    "offset": -3,
+    "width": 1.6995963849087763
+   },
+   "tie": {
+    "dJ": 0.7371651988078689,
+    "dH": 0.726939275415857,
+    "eJ": 0.01310050217536825,
+    "eH": 0.015040126778942875,
+    "n": 7,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -98,
+    98
+   ],
+   "host_profile_sum": 16.681994461879377
+  },
+  {
+   "obs_id": "r0102204042001002001_0001_wfi11_prism",
+   "element": "PRISM",
+   "detector": "WFI11",
+   "mjd_mid": 61317.64519222801,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 1418.450276788868,
+   "y_direct": 3702.9805009101265,
+   "trace_dx": -1.9279940377597944,
+   "trace_tilt": 0.011299380504894482,
+   "trace_shift": 0.0,
+   "trace_refined_bands": -10,
+   "trace_snr": 113.56235452860565,
+   "wavelength_from": "red edge",
+   "y_blue": 3781.1349909667947,
+   "y_red": 3592.0145517245173,
+   "stretch": 0.9901593677606145,
+   "y_blue_geometry": 3772.2214788543743,
+   "y_red_geometry": 3583.101039612097,
+   "geometry": {
+    "dx": {
+     "n": 6,
+     "rms": 0.3981
+    },
+    "tilt": {
+     "n": 6,
+     "rms": 0.0004
+    },
+    "blue": {
+     "n": 6,
+     "rms": 0.4793
+    },
+    "red": {
+     "n": 5,
+     "rms": 3.3638
+    }
+   },
+   "nstars_profile": 5,
+   "doubling": {
+    "n": 6,
+    "second": 0.06713977456092834,
+    "offset": -3,
+    "width": 1.6190080896101375
+   },
+   "tie": {
+    "dJ": 0.6080193780663956,
+    "dH": 0.8047133403789086,
+    "eJ": 0.04460512777056067,
+    "eH": 0.040795248619014506,
+    "n": 6,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -102,
+    102
+   ],
+   "host_profile_sum": 21.698782641110746
+  }
+ ],
+ "failed": {
+  "r0102204007001001001_0001_wfi11_grism": "extract: the star geometry has no edge planes",
+  "r0102204042001001001_0001_wfi11_prism": "extract: no star traces to fit the geometry"
+ }
+}

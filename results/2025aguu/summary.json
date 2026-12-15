@@ -1,0 +1,86 @@
+{
+ "name": "2025aguu",
+ "ra": 57.921095,
+ "dec": -60.760029,
+ "mode": "transient",
+ "requested": [
+  "r0102204004001001001_0001_wfi15_grism",
+  "r0102204004001002001_0001_wfi15_grism",
+  "r0102204045001001001_0001_wfi15_prism",
+  "r0102204045001002001_0001_wfi15_prism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "roman",
+  "obs_id": "r0102204052001002001_0001_wfi15_f158",
+  "filter": "F158",
+  "mjd": 61317.69670775458,
+  "transient_window": true,
+  "core_masked": true
+ },
+ "frames": [
+  {
+   "obs_id": "r0102204004001002001_0001_wfi15_grism",
+   "element": "GRISM",
+   "detector": "WFI15",
+   "mjd_mid": 61317.48419176505,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 1403.8738725536887,
+   "y_direct": 1168.0291768941727,
+   "trace_dx": 133.37478227671915,
+   "trace_tilt": 0.03712762663012378,
+   "trace_shift": -0.34999999999999853,
+   "trace_refined_bands": 47,
+   "trace_snr": 104.0010613482393,
+   "wavelength_from": "geometry",
+   "y_blue": 692.1288356244393,
+   "y_red": 1607.867016270246,
+   "stretch": 1.0811548767955215,
+   "y_blue_geometry": 692.1288356244393,
+   "y_red_geometry": 1607.867016270246,
+   "geometry": {
+    "dx": {
+     "n": 6,
+     "rms": 0.2791
+    },
+    "tilt": {
+     "n": 6,
+     "rms": 0.0005
+    },
+    "blue": {
+     "n": 5,
+     "rms": 2.1516
+    },
+    "red": {
+     "n": 2,
+     "rms": 2.8816
+    }
+   },
+   "nstars_profile": 2,
+   "doubling": {
+    "n": 8,
+    "second": 0.1854219138622284,
+    "offset": -3,
+    "width": 1.949218392936951
+   },
+   "tie": {
+    "dJ": 0.8144306822756349,
+    "dH": 0.7911091475845904,
+    "eJ": 0.04493812634593546,
+    "eH": 0.051484960242903645,
+    "n": 4,
+    "source": "2MASS"
+   },
+   "model": "host+linear",
+   "window": null,
+   "host_profile_sum": 17.14042586696667
+  }
+ ],
+ "failed": {
+  "r0102204004001001001_0001_wfi15_grism": "extract: no star traces to fit the geometry",
+  "r0102204045001001001_0001_wfi15_prism": "extract: no star traces to fit the geometry",
+  "r0102204045001002001_0001_wfi15_prism": "extract: doubled traces: a second image -4 px across the dispersion at about 91% of the first (median of 5 stars), from a pointing jump during the exposure"
+ }
+}

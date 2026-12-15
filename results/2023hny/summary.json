@@ -1,0 +1,89 @@
+{
+ "name": "2023hny",
+ "ra": 243.297408404,
+ "dec": 57.6992608657,
+ "mode": "host",
+ "requested": [
+  "r0102206085001001001_0001_wfi10_grism",
+  "r0102206085001002001_0001_wfi10_grism",
+  "r0102206124001001001_0001_wfi10_prism",
+  "r0102206124001002001_0001_wfi10_prism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 243.30010726158366,
+  "center_dec": 57.70008568912205,
+  "center_offset_arcsec": 5.980973853317319,
+  "size_px": 47.80124096255936,
+  "center_image": "r0102206133001002001_0001_wfi10_f158"
+ },
+ "frames": [
+  {
+   "obs_id": "r0102206124001002001_0001_wfi10_prism",
+   "element": "PRISM",
+   "detector": "WFI10",
+   "mjd_mid": 61318.1654672743,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 616.2888445686926,
+   "y_direct": 3856.1571944009606,
+   "trace_dx": -7.174803794864033,
+   "trace_tilt": 0.004968602936442895,
+   "trace_shift": 0.0,
+   "trace_refined_bands": -12,
+   "trace_snr": 769.6478861778905,
+   "wavelength_from": "blue edge",
+   "y_blue": 3973.647439920089,
+   "y_red": 3791.9151912375655,
+   "stretch": 0.9514777417933156,
+   "y_blue_geometry": 3970.595120249364,
+   "y_red_geometry": 3788.8628715668406,
+   "geometry": {
+    "dx": {
+     "n": 4,
+     "rms": 8.0058
+    },
+    "tilt": {
+     "n": 4,
+     "rms": 0.0023
+    },
+    "blue": {
+     "n": 3,
+     "rms": 1.113
+    },
+    "red": {
+     "n": 4,
+     "rms": 1.4254
+    }
+   },
+   "nstars_profile": 3,
+   "doubling": {
+    "n": 4,
+    "second": 0.10297589004039764,
+    "offset": 3,
+    "width": 1.7180925442479784
+   },
+   "tie": {
+    "dJ": 0.62,
+    "dH": 0.7,
+    "eJ": 0.0,
+    "eH": 0.0,
+    "n": 0,
+    "source": "default"
+   },
+   "model": "host_only",
+   "window": [
+    -105,
+    105
+   ],
+   "host_profile_sum": 27.30921607683709
+  }
+ ],
+ "failed": {
+  "r0102206085001001001_0001_wfi10_grism": "extract: no star traces to fit the geometry",
+  "r0102206085001002001_0001_wfi10_grism": "extract: the star geometry has no edge planes",
+  "r0102206124001001001_0001_wfi10_prism": "extract: no star traces to fit the geometry"
+ }
+}

@@ -1,0 +1,143 @@
+{
+ "name": "2022yrm",
+ "ra": 256.0613894,
+ "dec": 56.0663988,
+ "mode": "host",
+ "requested": [
+  "r0102206086001001001_0001_wfi02_grism",
+  "r0102206086001002001_0001_wfi02_grism",
+  "r0102206123001001001_0001_wfi02_prism",
+  "r0102206123001002001_0001_wfi02_prism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "trace"
+ },
+ "frames": [
+  {
+   "obs_id": "r0102206086001002001_0001_wfi02_grism",
+   "element": "GRISM",
+   "detector": "WFI02",
+   "mjd_mid": 61318.017456336805,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 3940.1989128191813,
+   "y_direct": 12.040820357316989,
+   "trace_dx": -43.23581382943501,
+   "trace_tilt": -0.01865731250752124,
+   "trace_shift": 0.0,
+   "trace_refined_bands": -10,
+   "trace_snr": 503.79411107847244,
+   "wavelength_from": "geometry",
+   "y_blue": -476.2749667801971,
+   "y_red": 412.9269169134406,
+   "stretch": 1.0498251283277895,
+   "y_blue_geometry": -476.2749667801971,
+   "y_red_geometry": 412.9269169134406,
+   "geometry": {
+    "dx": {
+     "n": 12,
+     "rms": 0.5394
+    },
+    "tilt": {
+     "n": 12,
+     "rms": 0.0003
+    },
+    "blue": {
+     "n": 4,
+     "rms": 26.0286
+    },
+    "red": {
+     "n": 7,
+     "rms": 3.1172
+    }
+   },
+   "nstars_profile": 1,
+   "doubling": {
+    "n": 13,
+    "second": 0.1031290739774704,
+    "offset": 3,
+    "width": 1.7714206061206066
+   },
+   "tie": {
+    "dJ": 0.65535984381353,
+    "dH": 0.7181425560167103,
+    "eJ": 0.013804015183727467,
+    "eH": 0.02987617476508002,
+    "n": 7,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 22.743602780397076
+  },
+  {
+   "obs_id": "r0102206123001002001_0001_wfi02_prism",
+   "element": "PRISM",
+   "detector": "WFI02",
+   "mjd_mid": 61318.16013052662,
+   "exptime": 149.0936,
+   "level": 2,
+   "x_direct": 3940.3094596707706,
+   "y_direct": 12.25172453103869,
+   "trace_dx": 55.891223242621464,
+   "trace_tilt": -0.01839397857669628,
+   "trace_shift": 0.0,
+   "trace_refined_bands": 0,
+   "trace_snr": null,
+   "wavelength_from": "geometry",
+   "y_blue": 38.4706283828821,
+   "y_red": -156.16172321392156,
+   "stretch": 1.0190175476272443,
+   "y_blue_geometry": 38.4706283828821,
+   "y_red_geometry": -156.16172321392156,
+   "geometry": {
+    "dx": {
+     "n": 9,
+     "rms": 0.726
+    },
+    "tilt": {
+     "n": 9,
+     "rms": 0.0007
+    },
+    "blue": {
+     "n": 9,
+     "rms": 1.9314
+    },
+    "red": {
+     "n": 0,
+     "rms": null
+    }
+   },
+   "nstars_profile": 0,
+   "doubling": {
+    "n": 10,
+    "second": 0.04621419310569763,
+    "offset": 3,
+    "width": 1.493847149344489
+   },
+   "tie": {
+    "dJ": 0.5674055147137809,
+    "dH": 0.7,
+    "eJ": 0.03434625348577597,
+    "eH": null,
+    "n": 4,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": null
+  }
+ ],
+ "failed": {
+  "r0102206086001001001_0001_wfi02_grism": "extract: no source light along the trace",
+  "r0102206123001001001_0001_wfi02_prism": "extract: no star traces to fit the geometry"
+ }
+}

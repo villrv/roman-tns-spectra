@@ -1,0 +1,80 @@
+{
+ "name": "2023mrk",
+ "ra": 272.2863549,
+ "dec": 65.6858603,
+ "mode": "host",
+ "requested": [
+  "r0104801001001001001_0001_wfi18_grism",
+  "r0104801002001001001_0001_wfi08_grism"
+ ],
+ "status": "ok",
+ "host_model": true,
+ "host_source": {
+  "source": "trace"
+ },
+ "frames": [
+  {
+   "obs_id": "r0104801002001001001_0001_wfi08_grism",
+   "element": "GRISM",
+   "detector": "WFI08",
+   "mjd_mid": 61345.37524849537,
+   "exptime": 190.22287,
+   "level": 2,
+   "x_direct": 1601.4462591626989,
+   "y_direct": 2811.637105342985,
+   "trace_dx": -178.69130752796653,
+   "trace_tilt": -0.03778294466665325,
+   "trace_shift": 0.0,
+   "trace_refined_bands": 0,
+   "trace_snr": 523.797953284055,
+   "wavelength_from": "geometry",
+   "y_blue": 2273.392624923681,
+   "y_red": 3126.948015058155,
+   "stretch": 1.0077395397101223,
+   "y_blue_geometry": 2273.392624923681,
+   "y_red_geometry": 3126.948015058155,
+   "geometry": {
+    "dx": {
+     "n": 18,
+     "rms": 0.456
+    },
+    "tilt": {
+     "n": 18,
+     "rms": 0.0003
+    },
+    "blue": {
+     "n": 16,
+     "rms": 1.2223
+    },
+    "red": {
+     "n": 11,
+     "rms": 1.9125
+    }
+   },
+   "nstars_profile": 11,
+   "doubling": {
+    "n": 22,
+    "second": 0.07435105741024017,
+    "offset": 3,
+    "width": 1.7395289818706274
+   },
+   "tie": {
+    "dJ": 0.5218711693738003,
+    "dH": 0.472397480219545,
+    "eJ": 0.01535312859127136,
+    "eH": 0.02967890821098029,
+    "n": 6,
+    "source": "2MASS"
+   },
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 8.57054978742386
+  }
+ ],
+ "failed": {
+  "r0104801001001001001_0001_wfi18_grism": "extract: the trace is too close to the detector edge for a profile"
+ }
+}

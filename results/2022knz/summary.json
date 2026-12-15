@@ -10,7 +10,15 @@
   "r0102206124001002001_0001_wfi01_prism"
  ],
  "status": "ok",
- "host_model": false,
+ "host_model": true,
+ "host_source": {
+  "source": "trace",
+  "center_ra": 243.58093988261854,
+  "center_dec": 57.71972742748147,
+  "center_offset_arcsec": 0.17088132190625258,
+  "size_px": 92.62204728402224,
+  "center_image": "r0102206133001002001_0001_wfi01_f158"
+ },
  "frames": [
   {
    "obs_id": "r0102206085001002001_0001_wfi01_grism",
@@ -19,23 +27,23 @@
    "mjd_mid": 61318.01211957754,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 1110.4402425169021,
-   "y_direct": 3591.695969023136,
-   "trace_dx": 0.3966961649955968,
-   "trace_tilt": -0.0033093728545275885,
-   "trace_shift": 1.450000000000003,
-   "trace_refined_bands": 17,
-   "trace_snr": 12.634317105970458,
+   "x_direct": 1111.8739168008983,
+   "y_direct": 3591.1016189358993,
+   "trace_dx": 0.37923745060980024,
+   "trace_tilt": -0.003306863296203357,
+   "trace_shift": 0.5250000000000022,
+   "trace_refined_bands": 26,
+   "trace_snr": 394.85574696724854,
    "wavelength_from": "geometry",
-   "y_blue": 3006.5585228607774,
-   "y_red": 3847.1822430977136,
-   "stretch": 0.9924719247189329,
-   "y_blue_geometry": 3006.5585228607774,
-   "y_red_geometry": 3847.1822430977136,
+   "y_blue": 3005.9641727618505,
+   "y_red": 3846.5992330453387,
+   "stretch": 0.9924853132036461,
+   "y_blue_geometry": 3005.9641727618505,
+   "y_red_geometry": 3846.5992330453387,
    "geometry": {
     "dx": {
      "n": 11,
-     "rms": 0.4358
+     "rms": 0.4321
     },
     "tilt": {
      "n": 11,
@@ -53,21 +61,24 @@
    "nstars_profile": 1,
    "doubling": {
     "n": 11,
-    "second": 0.08312047272920609,
+    "second": 0.0833708718419075,
     "offset": 3,
     "width": 1.7187309709826781
    },
    "tie": {
-    "dJ": 0.6614663487843941,
-    "dH": 0.6736947017986861,
-    "eJ": 0.01721912684469815,
-    "eH": 0.014214589432956285,
+    "dJ": 0.6614663487848915,
+    "dH": 0.6736947017989134,
+    "eJ": 0.017219126844766057,
+    "eH": 0.014215435324509968,
     "n": 7,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -160,
+    160
+   ],
+   "host_profile_sum": 6.922573907468967
   },
   {
    "obs_id": "r0102206124001002001_0001_wfi01_prism",
@@ -76,23 +87,23 @@
    "mjd_mid": 61318.1654672743,
    "exptime": 149.0936,
    "level": 2,
-   "x_direct": 1110.333097049741,
-   "y_direct": 3591.5107545742703,
-   "trace_dx": 26.199544954008164,
-   "trace_tilt": -0.001860125969757339,
-   "trace_shift": 1.350000000000003,
+   "x_direct": 1111.7667713512576,
+   "y_direct": 3590.9164040957667,
+   "trace_dx": 26.212547762225235,
+   "trace_tilt": -0.0018679442152986368,
+   "trace_shift": 0.1250000000000019,
    "trace_refined_bands": 12,
-   "trace_snr": 25.18008497449201,
-   "wavelength_from": "geometry",
-   "y_blue": 3705.49006390453,
-   "y_red": 3523.6709466889733,
-   "stretch": 0.9519325508667885,
-   "y_blue_geometry": 3705.49006390453,
-   "y_red_geometry": 3523.6709466889733,
+   "trace_snr": 127.18217393540115,
+   "wavelength_from": "edges",
+   "y_blue": 3704.075232459805,
+   "y_red": 3513.7324180252426,
+   "stretch": 0.996559237877291,
+   "y_blue_geometry": 3704.892607413243,
+   "y_red_geometry": 3523.0711784255673,
    "geometry": {
     "dx": {
      "n": 9,
-     "rms": 0.4815
+     "rms": 0.4804
     },
     "tilt": {
      "n": 9,
@@ -112,23 +123,26 @@
     "n": 8,
     "second": 0.07837039977312088,
     "offset": 3,
-    "width": 1.638934129323122
+    "width": 1.6376637254422752
    },
    "tie": {
-    "dJ": 0.6830629184267245,
+    "dJ": 0.6830629184270514,
     "dH": 0.7781916423062452,
-    "eJ": 0.03640385804399205,
-    "eH": 0.02881805643678957,
+    "eJ": 0.03640385804403581,
+    "eH": 0.028818056436926014,
     "n": 5,
     "source": "2MASS"
    },
-   "model": "linear",
-   "window": null,
-   "host_profile_sum": null
+   "model": "host_only",
+   "window": [
+    -67,
+    67
+   ],
+   "host_profile_sum": 18.48202662882705
   }
  ],
  "failed": {
-  "r0102206085001001001_0001_wfi01_grism": "extract: doubled traces: a second image +9 px across the dispersion at about 98% of the first (median of 2 stars), from a pointing jump during the exposure",
+  "r0102206085001001001_0001_wfi01_grism": "extract: none of the 2 star traces is isolated (a doubled or crowded frame?)",
   "r0102206124001001001_0001_wfi01_prism": "extract: no star traces to fit the geometry"
  }
 }
