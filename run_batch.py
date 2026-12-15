@@ -23,7 +23,7 @@ RES = ROOT / "results"
 WINDOW = (-30.0, 365.0)  # as in targets.py
 
 
-def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
+def one(row: dict, obs_ids: list[str], row_reject: float | None = None) -> tuple[str, str]:
     from roman_slitless import reduce_target
     from roman_slitless.skyportal import jsonable
 
@@ -39,7 +39,7 @@ def one(row: dict, obs_ids: list[str]) -> tuple[str, str]:
         # (a few-px second image barely changes a galaxy's profile)
         res = reduce_target(row["ra"], row["dec"], elements=("PRISM", "GRISM"), obs_ids=obs_ids, host=host,
                             transient_mjd=window, workers=4, center_on_host=host == "trace",
-                            reject_doubled=host != "trace")
+                            reject_doubled=host != "trace", row_reject=row_reject)
     except Exception as ex:
         summary.update(status="error", error=f"{type(ex).__name__}: {ex}", traceback=traceback.format_exc()[-2000:])
         (out / "summary.json").write_text(json.dumps(jsonable(summary), indent=1))
@@ -69,6 +69,9 @@ def main():
     ap.add_argument("--jobs", type=int, default=3)
     ap.add_argument("--redo", action="store_true")
     ap.add_argument("--redo-nohost", action="store_true")
+    ap.add_argument("--row-reject", type=float, default=None,
+                    help="drop detector rows whose profile-fit chi2/dof exceeds this many times the local median "
+                         "(roman-slitless reduce_frame); off by default, the nightly run uses 10")
     a = ap.parse_args()
     logging.basicConfig(level=logging.WARNING, format="%(asctime)s %(levelname)s %(message)s")
 
@@ -89,7 +92,7 @@ def main():
     todo.sort(key=lambda t: len(t[1]))
     print(f"{len(todo)} objects to extract", flush=True)
     with ProcessPoolExecutor(a.jobs) as pool:
-        futs = {pool.submit(one, r, o): r["name"] for r, o in todo}
+        futs = {pool.submit(one, r, o, a.row_reject): r["name"] for r, o in todo}
         for i, fu in enumerate(as_completed(futs), 1):
             try:
                 name, msg = fu.result()

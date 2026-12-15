@@ -32,6 +32,9 @@ import crossmatch as cm
 
 ROOT = Path(__file__).parent
 DATA = ROOT / "data"
+# detector rows whose profile fit is this many times worse than their neighbours' are dropped (from 2026-12-16:
+# 2018ktn showed a fake narrow "line" at 1.317 um from two such rows; the raw counts there are smooth)
+ROW_REJECT = 10
 RES = ROOT / "results"
 TNS_ZIP = DATA / "tns" / "tns_public_objects.zip"
 
@@ -137,7 +140,7 @@ def main():
     status = {}
     if extract:
         try:
-            run([py, "run_batch.py", "--redo", "--jobs", str(a.jobs), "--names", *extract])
+            run([py, "run_batch.py", "--redo", "--jobs", str(a.jobs), "--row-reject", str(ROW_REJECT), "--names", *extract])
         except subprocess.CalledProcessError as e:
             status["run_batch"] = f"exit {e.returncode}"
     fit = [n for n in extract + refit if (RES / n / "summary.json").exists()]
