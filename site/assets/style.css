@@ -147,3 +147,6 @@ input.zin { width: 6.5em; font: inherit; font-size: 13px; padding: 2px 6px; bord
   background: color-mix(in srgb, var(--crimson) 7%, var(--panel)); color: var(--text); font-size: 13.5px; }
 .alpha b { color: var(--crimson); letter-spacing: .5px; }
 @media (prefers-color-scheme: dark) { .alpha b { color: var(--accent); } }
+.plot svg { touch-action: pan-y; cursor: crosshair; user-select: none; }
+.plot .zoombox { fill: var(--accent, #a51c30); fill-opacity: .08; stroke: var(--accent, #a51c30); stroke-opacity: .6; stroke-dasharray: 4 3; }
+.plot .zoomreset { position: absolute; top: 4px; right: 18px; font: inherit; font-size: 12px; padding: 2px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel-2); color: var(--text); cursor: pointer; }

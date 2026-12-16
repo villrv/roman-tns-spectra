@@ -171,7 +171,7 @@ function spectrumCard(o) {
       bad.map((s) => `${s.label}: ${s.unreliable.join("; ")}.`).join(" "),
       " This usually means the source is too faint for this exposure, or a neighbour's dispersed trace overlaps it; treat the curve as noise.")] : []));
     if (!series.length) series.push({ label: "No spectrum in this visit for this element", color: css("var(--muted)"), wl: [], f: [], e: [], snr: "—" });
-    plotSpectra(plot, series, { z: zLines, showLines: lines && zLines != null });
+    plotSpectra(plot, series, { z: zLines, showLines: lines && zLines != null, zoomKey: cur });
   }
   const ga = o.match?.grism_align?.point || o.match?.grism_align?.host;
   const gaNote = ga ? el("p", { class: "note" }, `Grism shown as extracted. For template matching it is shifted ${ga.shift_nm > 0 ? "+" : ""}${ga.shift_nm} nm and scaled ×${ga.scale} onto the prism (${ga.source}); the grism wavelength solution is offset.`) : "";
