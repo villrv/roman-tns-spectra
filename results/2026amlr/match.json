@@ -4,11 +4,26 @@
  "tns_z": null,
  "tns_type": null,
  "host_model": true,
- "grism_align": null,
+ "grism_align": {
+  "point": {
+   "shift_nm": -15.0,
+   "scale": 0.781,
+   "chi2r": 15.24,
+   "n": 31,
+   "source": "default -15 nm"
+  },
+  "host": {
+   "shift_nm": 15.0,
+   "scale": 0.511,
+   "chi2r": 2.715,
+   "n": 30,
+   "source": "this object"
+  }
+ },
  "host": {
-  "skipped": "integrated S/N -8.7 < 10",
-  "snr": 0.41868946234813775,
-  "n": 41,
+  "skipped": "integrated S/N 8.4 < 10",
+  "snr": 2.456212293799023,
+  "n": 77,
   "source": "host"
  },
  "visits": [
@@ -16,20 +31,28 @@
    "k": 0,
    "phase_obs": 17.9,
    "transient": {
-    "skipped": "not classified: median S/N per bin 0.9 < 5",
-    "snr": 0.8805257157348088
+    "skipped": "not classified: median S/N per bin 0.6 < 5",
+    "snr": 0.56656984124774
    }
   },
   {
    "k": 1,
-   "phase_obs": 25.3,
+   "phase_obs": 21.3,
    "transient": {
-    "skipped": "not classified: median S/N per bin 1.9 < 5",
-    "snr": 1.9204203621058316
+    "skipped": "not classified: median S/N per bin 0.7 < 5",
+    "snr": 0.6942330502264499
    }
   },
   {
    "k": 2,
+   "phase_obs": 25.3,
+   "transient": {
+    "skipped": "not classified: median S/N per bin 1.9 < 5",
+    "snr": 1.9204203621058302
+   }
+  },
+  {
+   "k": 3,
    "phase_obs": 27.0,
    "transient": {
     "skipped": "not classified: median S/N per bin 2.1 < 5",
@@ -37,7 +60,23 @@
    }
   },
   {
-   "k": 3,
+   "k": 4,
+   "phase_obs": 28.8,
+   "transient": {
+    "skipped": "not classified: no TNS redshift and the best fit (Hsiao, z=0.064) has chi2r 5.6 > 3",
+    "snr": 6.87491774395954
+   }
+  },
+  {
+   "k": 5,
+   "phase_obs": 33.6,
+   "transient": {
+    "skipped": "not classified: median S/N per bin 2.3 < 5",
+    "snr": 2.2903770574523783
+   }
+  },
+  {
+   "k": 6,
    "phase_obs": 35.0,
    "transient": {
     "skipped": "not classified: median S/N per bin 1.6 < 5",
@@ -45,7 +84,7 @@
    }
   },
   {
-   "k": 4,
+   "k": 7,
    "phase_obs": 49.4,
    "transient": {
     "skipped": "not classified: median S/N per bin 3.3 < 5",
@@ -54,9 +93,9 @@
   }
  ],
  "best_visit": 4,
- "phase_obs": 49.4,
+ "phase_obs": 28.8,
  "transient": {
-  "skipped": "not classified: median S/N per bin 3.3 < 5",
-  "snr": 3.3303288497290118
+  "skipped": "not classified: no TNS redshift and the best fit (Hsiao, z=0.064) has chi2r 5.6 > 3",
+  "snr": 6.87491774395954
  }
 }

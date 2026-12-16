@@ -19,6 +19,15 @@
   "size_px": 96.72579296980349,
   "center_image": "r0102206134001002001_0001_wfi09_f158"
  },
+ "light_offset": {
+  "east_arcsec": -0.2510325583165343,
+  "north_arcsec": -1.6392752248127214,
+  "n_frames": 2,
+  "n_edges": 2,
+  "rms_rows": 0.10250859542085462,
+  "rank": 1,
+  "frames_shifted": 0
+ },
  "frames": [
   {
    "obs_id": "r0102206086001002001_0001_wfi09_grism",
@@ -29,20 +38,20 @@
    "level": 2,
    "x_direct": 2090.301208009351,
    "y_direct": 2476.683039077828,
-   "trace_dx": -163.46966935012384,
-   "trace_tilt": -0.04827208259070377,
+   "trace_dx": -163.46966935012395,
+   "trace_tilt": -0.048272082590703765,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": 556.1878525756764,
+   "trace_snr": 556.1878525756763,
    "wavelength_from": "edges",
    "edge_slack": 18.916294027604863,
-   "row_reject": null,
-   "rows_rejected": 0,
+   "row_reject": 10.0,
+   "rows_rejected": 1,
    "y_blue": 1975.9074163538626,
    "y_red": 2864.1417584488795,
    "stretch": 1.048682812390811,
-   "y_blue_geometry": 1961.0470942229515,
-   "y_red_geometry": 2847.519415927828,
+   "y_blue_geometry": 1961.047094222951,
+   "y_red_geometry": 2847.5194159278276,
    "geometry": {
     "dx": {
      "n": 13,
@@ -81,7 +90,11 @@
     -160,
     160
    ],
-   "host_profile_sum": 8.318251985203716
+   "host_profile_sum": 8.318251985203718,
+   "drow_dsky": [
+    -1.4461709795044726,
+    -9.443688670020947
+   ]
   },
   {
    "obs_id": "r0102206123001002001_0001_wfi09_prism",
@@ -92,15 +105,15 @@
    "level": 2,
    "x_direct": 2090.4113045887216,
    "y_direct": 2476.89124034249,
-   "trace_dx": 136.29357732448605,
-   "trace_tilt": -0.044565286891228365,
+   "trace_dx": 136.29357732448608,
+   "trace_tilt": -0.04456528689122836,
    "trace_shift": 0.8000000000000025,
    "trace_refined_bands": 5,
-   "trace_snr": 321.85105950696635,
+   "trace_snr": 321.8510595069665,
    "wavelength_from": "edges",
    "edge_slack": 18.916275190441183,
-   "row_reject": null,
-   "rows_rejected": 0,
+   "row_reject": 10.0,
+   "rows_rejected": 2,
    "y_blue": 2516.1876234841334,
    "y_red": 2318.2265698865217,
    "stretch": 1.0364453067937784,
@@ -144,7 +157,11 @@
     -160,
     160
    ],
-   "host_profile_sum": 6.106391159560211
+   "host_profile_sum": 6.106391159560214,
+   "drow_dsky": [
+    -1.4461707574541833,
+    -9.443678701300314
+   ]
   }
  ],
  "failed": {

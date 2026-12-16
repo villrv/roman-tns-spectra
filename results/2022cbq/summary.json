@@ -17,6 +17,15 @@
   "size_px": 66.25239115025275,
   "center_image": "r0104302013001001001_0001_wfi03_f062"
  },
+ "light_offset": {
+  "east_arcsec": 0.10391471223241437,
+  "north_arcsec": 0.2216398488318221,
+  "n_frames": 2,
+  "n_edges": 2,
+  "rms_rows": 0.9008444788143803,
+  "rank": 1,
+  "frames_shifted": 0
+ },
  "frames": [
   {
    "obs_id": "r0104801005001001001_0001_wfi16_grism",
@@ -27,20 +36,20 @@
    "level": 2,
    "x_direct": 1878.0313845779353,
    "y_direct": 2863.809397909856,
-   "trace_dx": 224.02587684598055,
-   "trace_tilt": 0.026376522181059625,
+   "trace_dx": 224.02587684598058,
+   "trace_tilt": 0.026376522181059632,
    "trace_shift": 0.0,
    "trace_refined_bands": -54,
    "trace_snr": 991.5199182010058,
    "wavelength_from": "edges",
    "edge_slack": 5.10948936274076,
-   "row_reject": null,
+   "row_reject": 10.0,
    "rows_rejected": 0,
    "y_blue": 2230.6016529279086,
    "y_red": 3062.453747230656,
    "stretch": 0.982115813816703,
-   "y_blue_geometry": 2237.5471248420304,
-   "y_red_geometry": 3061.803441179275,
+   "y_blue_geometry": 2237.54712484203,
+   "y_red_geometry": 3061.8034411792746,
    "geometry": {
     "dx": {
      "n": 16,
@@ -79,7 +88,11 @@
     -103,
     103
    ],
-   "host_profile_sum": 35.78528598084167
+   "host_profile_sum": 35.78528598084167,
+   "drow_dsky": [
+    -3.8961866429854126,
+    -8.310181635783806
+   ]
   },
   {
    "obs_id": "r0104801005001001001_0002_wfi16_grism",
@@ -90,14 +103,14 @@
    "level": 2,
    "x_direct": 1877.8988904992154,
    "y_direct": 2863.9077926226128,
-   "trace_dx": 223.77895304703065,
-   "trace_tilt": 0.02750970521963293,
+   "trace_dx": 223.7789530470308,
+   "trace_tilt": 0.027509705219632936,
    "trace_shift": 0.0,
    "trace_refined_bands": -54,
-   "trace_snr": 990.6178851966848,
+   "trace_snr": 990.6178851966843,
    "wavelength_from": "edges",
    "edge_slack": 5.1094893540598605,
-   "row_reject": null,
+   "row_reject": 10.0,
    "rows_rejected": 0,
    "y_blue": 2231.596689338747,
    "y_red": 3063.310035178732,
@@ -142,7 +155,11 @@
     -99,
     99
    ],
-   "host_profile_sum": 31.598644748296586
+   "host_profile_sum": 31.5986447482966,
+   "drow_dsky": [
+    -3.8961854690448945,
+    -8.310180773428328
+   ]
   }
  ],
  "failed": {}

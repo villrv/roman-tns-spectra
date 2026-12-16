@@ -19,6 +19,15 @@
   "size_px": 94.57543107856553,
   "center_image": "r0102204055001002001_0001_wfi11_f158"
  },
+ "light_offset": {
+  "east_arcsec": 2.686729536239593,
+  "north_arcsec": 0.3157024798116424,
+  "n_frames": 2,
+  "n_edges": 2,
+  "rms_rows": 16.46645442640045,
+  "rank": 1,
+  "frames_shifted": 0
+ },
  "frames": [
   {
    "obs_id": "r0102204007001002001_0001_wfi11_grism",
@@ -29,15 +38,15 @@
    "level": 2,
    "x_direct": 1418.3363945826886,
    "y_direct": 3702.9524239175867,
-   "trace_dx": 79.08468010933527,
-   "trace_tilt": 0.0101422584953482,
+   "trace_dx": 79.08468010933524,
+   "trace_tilt": 0.010142258495348194,
    "trace_shift": 0.0,
    "trace_refined_bands": 0,
-   "trace_snr": 221.3732994414534,
+   "trace_snr": 221.37329944145347,
    "wavelength_from": "red edge",
    "edge_slack": 40.69783072353698,
-   "row_reject": null,
-   "rows_rejected": 0,
+   "row_reject": 10.0,
+   "rows_rejected": 15,
    "y_blue": 3219.5491521276117,
    "y_red": 4087.4120594743513,
    "stretch": 1.0246315316962689,
@@ -81,7 +90,11 @@
     -98,
     98
    ],
-   "host_profile_sum": 16.681994395560302
+   "host_profile_sum": 16.681994395560295,
+   "drow_dsky": [
+    9.317763836033464,
+    1.0948791449816326
+   ]
   },
   {
    "obs_id": "r0102204042001002001_0001_wfi11_prism",
@@ -92,15 +105,15 @@
    "level": 2,
    "x_direct": 1418.4502767888307,
    "y_direct": 3702.9805009102747,
-   "trace_dx": -1.9279940190581035,
-   "trace_tilt": 0.011299380504835435,
+   "trace_dx": -1.9279940190581026,
+   "trace_tilt": 0.011299380504835432,
    "trace_shift": 0.0,
    "trace_refined_bands": -10,
    "trace_snr": 113.56235454826012,
    "wavelength_from": "red edge",
    "edge_slack": 40.69782636438765,
-   "row_reject": null,
-   "rows_rejected": 0,
+   "row_reject": 10.0,
+   "rows_rejected": 10,
    "y_blue": 3781.13499089102,
    "y_red": 3592.0145517287497,
    "stretch": 0.9901593673417303,
@@ -144,7 +157,11 @@
     -102,
     102
    ],
-   "host_profile_sum": 21.698782626871875
+   "host_profile_sum": 21.698782626871875,
+   "drow_dsky": [
+    9.317763837448183,
+    1.0948769208079057
+   ]
   }
  ],
  "failed": {
