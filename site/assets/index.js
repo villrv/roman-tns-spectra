@@ -32,7 +32,7 @@ function tiles(meta) {
   const n = (k) => meta.tiers?.[k] ?? objects.filter((o) => tierOf(o) === k).length;
   const t = [
     ["TNS objects on slitless exposures", meta.n],
-    ["Measured: a redshift or type from our spectrum", n("measured")],
+    ["Reliable: a redshift or type from our spectrum", n("measured")],
     ["Spectrum, nothing measured yet", n("spectrum")],
     ["Checked, nothing usable", n("checked")],
     ["Discovered by Roman", meta.n_roman ?? objects.filter((o) => o.roman).length],
@@ -99,7 +99,7 @@ function render() {
   if (!rows.length) tb.append(el("tr", {}, el("td", { colspan: 10, class: "empty" }, objects.length ? "Nothing matches these filters." : "Loading…")));
   const hidden = objects.filter((o) => !inTier(o)).length;
   document.getElementById("count").textContent = `${rows.length} of ${objects.length} objects` +
-    (hidden ? ` (${hidden} hidden by the tier filter: choose "All checked" to see them)` : "") + ". Epochs are days from TNS discovery.";
+    (hidden ? ` (${hidden} hidden by the tier filter: choose "Full set" to see them)` : "") + ". Epochs are days from TNS discovery.";
   document.querySelectorAll("#tbl th").forEach((th) => {
     th.classList.toggle("sorted", th.dataset.k === k);
     th.classList.toggle("asc", th.dataset.k === k && state.asc);

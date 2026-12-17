@@ -23,7 +23,7 @@ function header(o) {
     <span><a href="${tnsUrl(o.name)}" target="_blank" rel="noopener">TNS page ↗</a></span>
     <span><a href="https://www.legacysurvey.org/viewer?ra=${o.ra}&dec=${o.dec}&layer=ls-dr10&zoom=15&mark=${o.ra},${o.dec}" target="_blank" rel="noopener">Legacy Surveys ↗</a></span>`;
   const out = [h, facts];
-  const TIER_LABEL = { measured: "Measured", spectrum: "Spectrum, nothing measured yet", checked: "Checked, nothing usable" };
+  const TIER_LABEL = { measured: "Reliable", spectrum: "Spectrum, nothing measured yet", checked: "Checked, nothing usable" };
   if (o.tier)
     out.push(el("div", { class: "facts", html: `<span>Quality <span class="pill ${o.tier === "checked" ? "checked" : o.tier}">${TIER_LABEL[o.tier]}</span></span>` +
       `<span class="muted">${o.tier_reason || ""}</span>` }));
