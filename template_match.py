@@ -317,12 +317,33 @@ MIN_SN_MEDIAN_SNR = 5.0  # median per-bin S/N of the point-source spectrum below
 MAX_NEG_FRAC = 0.2       # as build_site.py's "unreliable": this fraction of bins below -2 sigma means a bad extraction
 MAX_FREE_Z_CHI2R = 3.0   # without a TNS redshift the type, z and phase are all free: only a good fit counts
 MIN_FIT_BINS = 15        # fewer bins than this inside a template's range: no classification
+MAX_BRIGHTER_THAN_DISC = 1.0  # mag: a point spectrum brighter than the discovery magnitude by more than this
+SYNTH_BAND = (10500.0, 14500.0)  # A, observed: where its magnitude is measured (prism and grism both cover it)
+# is host light the point source took up (roman-slitless's host+point split is degenerate for faint transients
+# on brighter hosts), not the transient: on 33 visits near discovery the point spectra were a median 1.2 mag
+# too bright and never fainter, and 95 visits more than 80 d after discovery were still "detected"
 
 
-def transient_gate(spec):
+def synth_mag(spec):
+    """AB magnitude of the mean f_lambda over SYNTH_BAND, or None (too few bins, or not positive)."""
+    m = (spec.wl >= SYNTH_BAND[0]) & (spec.wl <= SYNTH_BAND[1])
+    if m.sum() < 5:
+        return None
+    flam = float(spec.f[m].mean()) * UNIT
+    lam = 0.5 * (SYNTH_BAND[0] + SYNTH_BAND[1])
+    fnu = flam * lam ** 2 / 2.998e18
+    return float(-2.5 * np.log10(fnu) - 48.6) if fnu > 0 else None
+
+
+def transient_gate(spec, discmag=None):
     """Reason not to classify this spectrum, or None. Template fits to noise give confident-looking but
-    meaningless classes, so low-S/N or badly extracted spectra are not fitted."""
+    meaningless classes, so low-S/N or badly extracted spectra are not fitted, nor ones far brighter than the
+    transient was at discovery (host light, see MAX_BRIGHTER_THAN_DISC)."""
     z = (spec.f / spec.e).to_numpy()
+    mag = synth_mag(spec)
+    if discmag is not None and mag is not None and mag < discmag - MAX_BRIGHTER_THAN_DISC:
+        return (f"point spectrum AB {mag:.1f} at 1.05-1.45 um is {discmag - mag:.1f} mag brighter than the discovery "
+                f"magnitude {discmag:.1f}: host light, not the transient")
     med, neg = float(np.median(z)), float(np.mean(z < -2))
     if neg >= MAX_NEG_FRAC:
         return f"bad extraction: {neg:.0%} of bins below -2 sigma"
@@ -331,10 +352,11 @@ def transient_gate(spec):
     return None
 
 
-def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
-    why = transient_gate(spec)
+def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None, discmag=None):
+    why = transient_gate(spec, discmag)
+    mag = synth_mag(spec)
     if why:
-        return dict(skipped=f"not classified: {why}", snr=float(np.median(spec.f / spec.e)))
+        return dict(skipped=f"not classified: {why}", snr=float(np.median(spec.f / spec.e)), synth_mag=mag)
     lo0, hi0, f0, e0 = (spec[k].to_numpy() for k in ("lo", "hi", "f", "e"))
     wl0, el0 = spec.wl.to_numpy(), spec.element.to_numpy()
     rows = []
@@ -422,7 +444,8 @@ def fit_transient(spec, phase_obs, temps, with_host, sn_cache, z_ref=None):
                     snr=float(np.median(f0 / e0)))
     return dict(lines=lines, lines_z=float(z_lines), hydrogen=h_det, hydrogen_after_ia=h_ia, best=best, ranking=[{k: v for k, v in r.items() if k != "model"} for r in common],
                 ia_full=full[0] if full else None, p_class={k: round(float(v / tot), 3) for k, v in sorted(lik.items(), key=lambda kv: -kv[1])},
-                with_host=with_host, common_rest_um=[COMMON_REST[0] / 1e4, COMMON_REST[1] / 1e4], snr=float(np.median(f0 / e0)))
+                with_host=with_host, common_rest_um=[COMMON_REST[0] / 1e4, COMMON_REST[1] / 1e4], snr=float(np.median(f0 / e0)),
+                synth_mag=mag)
 
 
 def match(name, temps, sn_cache, targets):
@@ -435,7 +458,8 @@ def match(name, temps, sn_cache, targets):
         return None
     t = targets.loc[name]
     out = dict(name=name, mode=summ.get("mode", t["mode"]), tns_z=None if pd.isna(t["z"]) else float(t["z"]),
-               tns_type=t["type"] if isinstance(t["type"], str) else None, host_model=bool(summ.get("host_model")))
+               tns_type=t["type"] if isinstance(t["type"], str) else None, host_model=bool(summ.get("host_model")),
+               discmag=None if pd.isna(t["discmag"]) else float(t["discmag"]))
     out["grism_align"] = {k: v.attrs.get("grism_align") for k, v in spec.items() if v.attrs.get("grism_align")} or None
     host_spec = spec.get("host") if "host" in spec else (spec["point"] if out["mode"] == "host" else None)
     if host_spec is not None:
@@ -450,7 +474,8 @@ def match(name, temps, sn_cache, targets):
             if "point" not in vs:
                 continue
             out["visits"].append(dict(k=v["k"], phase_obs=v["phase"], transient=fit_transient(
-                vs["point"], v["phase"], temps, with_host=not out["host_model"], sn_cache=sn_cache, z_ref=out["tns_z"])))
+                vs["point"], v["phase"], temps, with_host=not out["host_model"], sn_cache=sn_cache, z_ref=out["tns_z"],
+                discmag=out["discmag"])))
         best = next((v for v in out["visits"] if v["k"] == summ.get("best_visit")), None)
         fitted = [v for v in out["visits"] if v["transient"] and "best" in v["transient"]]
         if fitted and (best is None or "best" not in (best["transient"] or {})):
@@ -462,7 +487,8 @@ def match(name, temps, sn_cache, targets):
         mjds = [fr["mjd_mid"] for fr in summ.get("frames", []) if fr.get("mjd_mid") is not None]
         phase_obs = float(np.median(mjds) - disc) if mjds else float(t["phase_min"])
         out["phase_obs"] = phase_obs
-        out["transient"] = fit_transient(spec["point"], phase_obs, temps, with_host=not out["host_model"], sn_cache=sn_cache, z_ref=out["tns_z"])
+        out["transient"] = fit_transient(spec["point"], phase_obs, temps, with_host=not out["host_model"], sn_cache=sn_cache,
+                                         z_ref=out["tns_z"], discmag=out["discmag"])
     return out
 
 

@@ -23,6 +23,15 @@ function header(o) {
     <span><a href="${tnsUrl(o.name)}" target="_blank" rel="noopener">TNS page ↗</a></span>
     <span><a href="https://www.legacysurvey.org/viewer?ra=${o.ra}&dec=${o.dec}&layer=ls-dr10&zoom=15&mark=${o.ra},${o.dec}" target="_blank" rel="noopener">Legacy Surveys ↗</a></span>`;
   const out = [h, facts];
+  const TIER_LABEL = { measured: "Measured", spectrum: "Spectrum, nothing measured yet", checked: "Checked, nothing usable" };
+  if (o.tier)
+    out.push(el("div", { class: "facts", html: `<span>Quality <span class="pill ${o.tier === "checked" ? "checked" : o.tier}">${TIER_LABEL[o.tier]}</span></span>` +
+      `<span class="muted">${o.tier_reason || ""}</span>` }));
+  if (o.mode === "transient" && o.tier !== "checked" && !(o.discmag != null && o.discmag <= 21))
+    out.push(el("div", { class: "notvalid", html: "<b>Transient spectra are not validated yet.</b> For faint transients on brighter hosts the " +
+      "host/point-source split puts host light into the transient: near discovery the extracted transients are typically more than a " +
+      "magnitude brighter than the discovery magnitude. Treat the crimson curve as an upper limit with an uncertain shape, not as the " +
+      "transient's spectrum, unless it is bright (discovered at about 21 mag or brighter)." }));
   if (o.host) {
     const hz = o.host.host_z != null ? ` · z = ${fmt.z(o.host.host_z)}${o.host.host_z_err != null ? ` ± ${(+o.host.host_z_err).toFixed(3)}` : ""}` : "";
     const sep = o.host.host_ra != null ? (3600 * Math.hypot((o.host.host_ra - o.ra) * Math.cos((o.dec * Math.PI) / 180), o.host.host_dec - o.dec)).toFixed(1) : null;

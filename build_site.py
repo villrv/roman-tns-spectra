@@ -63,6 +63,53 @@ def quality(z: pd.Series, chi2r: pd.Series) -> list[str]:
     return why
 
 
+MIN_TIER_SNR = 5.0  # median per-bin S/N for a spectrum to count towards the "spectrum" tier
+
+
+def tier(rec: dict, match: dict | None) -> tuple[str, str]:
+    """Which of the table's three tiers an object is in, and why.
+
+    measured   our spectrum gives something: a supernova type (when TNS does not call it something other than a
+               SN), a reliable free-z host redshift, or a host spectrum consistent with the TNS redshift;
+    spectrum   a host spectrum, or a point-source spectrum, with median S/N >= MIN_TIER_SNR and not flagged, but no
+               measurement; point-source spectra of transients are not validated (the host/point split leaks host
+               light into the point source), and one that template_match.py found far brighter than the
+               discovery magnitude does not count;
+    checked    we looked and there is nothing usable; the reason says why.
+    """
+    f = rec.get("fit") or {}
+    tns_type = rec.get("type") or ""
+    if f.get("sn") and (not tns_type or tns_type.startswith("SN")):
+        return "measured", f"SN {f['sn_cls']} from the transient spectrum"
+    if f.get("z") is not None and f.get("z_source") == "fit" and f.get("reliable"):
+        return "measured", "redshift from the host spectrum"
+    if f.get("z_source") == "TNS" and f.get("tns_ok"):
+        return "measured", "host spectrum consistent with the TNS redshift"
+    t = (match or {}).get("transient") or {}
+    too_bright = "brighter than the discovery" in (t.get("skipped") or "")
+    un = rec.get("unreliable") or {}
+    good = {f"{el}.{k}" for el, d in (rec.get("spectra") or {}).items() for k, v in d.items()
+            if v is not None and v >= MIN_TIER_SNR and f"{el}.{k}" not in un}
+    if any(g.endswith(".host") for g in good):
+        return "spectrum", "host spectrum, no secure redshift"
+    if any(g.endswith(".point") for g in good):
+        if too_bright:
+            return "checked", "point spectrum far brighter than the transient at discovery: host light"
+        if rec.get("mode") == "transient":
+            return "spectrum", "point-source spectrum only, not validated"
+        return "spectrum", "spectrum, no secure redshift"
+    if rec.get("status") == "pending":
+        return "checked", "not extracted yet"
+    if not rec.get("spectra"):
+        return "checked", "no usable frames" if rec.get("status") != "ok" else "no trace detected"
+    if un:
+        ws = [w for v in un.values() for w in v]
+        kinds = [k for k, key in (("many bins far below zero", "bins below"), ("frames disagree", "frames disagree"),
+                                  ("negative flux", "median S/N")) if any(key in w for w in ws)]
+        return "checked", "bad extraction: " + ", ".join(kinds)
+    return "checked", f"too faint: median S/N per bin below {MIN_TIER_SNR:g}"
+
+
 def spectrum(path: Path):
     """Combined spectrum as compact columns, or None."""
     if not path.exists():
@@ -202,13 +249,18 @@ def main():
                                p_cls=t["p_class"].get(t["best"]["cls"]))
                 rec["fit"] = detail["fit"] = fit or None
                 detail["match"] = mt
+            rec["tier"], rec["tier_reason"] = tier(rec, detail.get("match"))
+            detail.update(tier=rec["tier"], tier_reason=rec["tier_reason"])
             (OUT / "objects" / f"{name}.json").write_text(json.dumps(deep(detail), separators=(",", ":"), allow_nan=False))
+        if "tier" not in rec:
+            rec["tier"], rec["tier_reason"] = tier(rec, None)
         catalog.append(rec)
     meta = dict(built=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC"), n=len(catalog),
                 n_done=sum(c["status"] != "pending" for c in catalog),
                 n_spectra=sum(bool(c["spectra"]) for c in catalog),
                 n_roman=sum("roman" in c for c in catalog),
-                n_unreliable=sum("unreliable" in c for c in catalog))
+                n_unreliable=sum("unreliable" in c for c in catalog),
+                tiers={k: sum(c["tier"] == k for c in catalog) for k in ("measured", "spectrum", "checked")})
     (OUT / "catalog.json").write_text(json.dumps(deep(dict(meta=meta, objects=catalog)), separators=(",", ":"), allow_nan=False))
     print(f"{meta['n']} objects, {meta['n_done']} extracted, {meta['n_spectra']} with a spectrum -> {OUT}")
 

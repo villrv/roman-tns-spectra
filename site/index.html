@@ -37,7 +37,9 @@
       <div class="seg" id="elem" role="group" aria-label="Element">
         <button data-v="" class="on">Prism or grism</button><button data-v="PRISM">Prism</button><button data-v="GRISM">Grism</button>
       </div>
-      <label class="chk"><input type="checkbox" id="hasSpec" checked> With a spectrum</label>
+      <div class="seg" id="tier" role="group" aria-label="Quality tier" title="Measured: a redshift or type from our spectrum. With a spectrum: also objects with a usable spectrum but nothing measured. All checked: also objects where we found nothing usable.">
+        <button data-v="measured">Measured<span class="n"></span></button><button data-v="spectrum" class="on">With a spectrum<span class="n"></span></button><button data-v="">All checked<span class="n"></span></button>
+      </div>
       <label class="chk"><input type="checkbox" id="classified"> Classified</label>
       <label class="chk roman-chk"><input type="checkbox" id="romanOnly"> <span class="pill roman">Roman</span> discoveries</label>
     </div>
