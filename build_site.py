@@ -64,6 +64,8 @@ def quality(z: pd.Series, chi2r: pd.Series) -> list[str]:
 
 
 MIN_TIER_SNR = 5.0  # median per-bin S/N for a spectrum to count towards the "spectrum" tier
+MAX_RELIABLE_CHI2R = 10.0  # a host fit worse than this does not describe the spectrum, whatever its p(z)
+TNS_MATCH_DZ = 0.02        # our free-z host fit must land within this x (1+z) of the TNS redshift
 
 
 def tier(rec: dict, match: dict | None) -> tuple[str, str]:
@@ -78,13 +80,18 @@ def tier(rec: dict, match: dict | None) -> tuple[str, str]:
     checked    we looked and there is nothing usable; the reason says why.
     """
     f = rec.get("fit") or {}
+    h = (match or {}).get("host") or {}
     tns_type = rec.get("type") or ""
     if f.get("sn") and (not tns_type or tns_type.startswith("SN")):
         return "measured", f"SN {f['sn_cls']} from the transient spectrum"
-    if f.get("z") is not None and f.get("z_source") == "fit" and f.get("reliable"):
+    # "consistent with TNS" (tns_consistent) is judged with errors inflated by chi2r, so a fit that describes
+    # nothing (chi2r ~ 1e5) is consistent with any redshift: ask instead that the free fit finds the TNS z
+    if h.get("z_source") == "fit" and h.get("reliable") and h.get("chi2r", 1e9) <= MAX_RELIABLE_CHI2R:
         return "measured", "redshift from the host spectrum"
-    if f.get("z_source") == "TNS" and f.get("tns_ok"):
-        return "measured", "host spectrum consistent with the TNS redshift"
+    free = h.get("free") or {}
+    if (h.get("z_source") == "TNS" and free.get("reliable") and h.get("chi2r", 1e9) <= MAX_RELIABLE_CHI2R
+            and abs(free["z_best"] - h["z_best"]) <= TNS_MATCH_DZ * (1 + h["z_best"])):
+        return "measured", "host spectrum recovers the TNS redshift"
     t = (match or {}).get("transient") or {}
     too_bright = "brighter than the discovery" in (t.get("skipped") or "")
     un = rec.get("unreliable") or {}
