@@ -66,6 +66,10 @@ def quality(z: pd.Series, chi2r: pd.Series) -> list[str]:
 MIN_TIER_SNR = 5.0  # median per-bin S/N for a spectrum to count towards the "spectrum" tier
 MAX_RELIABLE_CHI2R = 10.0  # a host fit worse than this does not describe the spectrum, whatever its p(z)
 TNS_MATCH_DZ = 0.02        # our free-z host fit must land within this x (1+z) of the TNS redshift
+# Host redshifts do not count as reliable until the host fit passes its own test: on 2026-12-17 the free-z fit
+# recovered the TNS redshift for 1 of the 17 hosts that have one (2021lvk, S/N ~740, and 2025ixn, S/N 250,
+# among the failures). Set True once template_match.py's host fit recovers known redshifts.
+HOST_Z_VALIDATED = False
 
 
 def tier(rec: dict, match: dict | None) -> tuple[str, str]:
@@ -86,6 +90,8 @@ def tier(rec: dict, match: dict | None) -> tuple[str, str]:
         return "measured", f"SN {f['sn_cls']} from the transient spectrum"
     # "consistent with TNS" (tns_consistent) is judged with errors inflated by chi2r, so a fit that describes
     # nothing (chi2r ~ 1e5) is consistent with any redshift: ask instead that the free fit finds the TNS z
+    if not HOST_Z_VALIDATED:
+        h = {}
     if h.get("z_source") == "fit" and h.get("reliable") and h.get("chi2r", 1e9) <= MAX_RELIABLE_CHI2R:
         return "measured", "redshift from the host spectrum"
     free = h.get("free") or {}
@@ -98,7 +104,7 @@ def tier(rec: dict, match: dict | None) -> tuple[str, str]:
     good = {f"{el}.{k}" for el, d in (rec.get("spectra") or {}).items() for k, v in d.items()
             if v is not None and v >= MIN_TIER_SNR and f"{el}.{k}" not in un}
     if any(g.endswith(".host") for g in good):
-        return "spectrum", "host spectrum, no secure redshift"
+        return "spectrum", "host spectrum; host redshifts not yet validated" if not HOST_Z_VALIDATED else "host spectrum, no secure redshift"
     if any(g.endswith(".point") for g in good):
         if too_bright:
             return "checked", "point spectrum far brighter than the transient at discovery: host light"
@@ -251,6 +257,8 @@ def main():
                 if "z_best" in h:
                     fit.update(z=rnd(h["z_best"], 4), z_lo=rnd(h["z_lo"], 4), z_hi=rnd(h["z_hi"], 4), reliable=h["reliable"],
                                z_source=h.get("z_source", "fit"), tns_ok=h.get("tns_consistent"))
+                    if not HOST_Z_VALIDATED:  # no ticks on the table for a fit that has not passed its test
+                        fit.update(reliable=False, tns_ok=None)
                 if "best" in t:
                     fit.update(sn=t["best"]["label"], sn_cls=t["best"]["cls"], sn_z=rnd(t["best"]["z"], 3),
                                p_cls=t["p_class"].get(t["best"]["cls"]))
