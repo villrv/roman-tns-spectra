@@ -14,8 +14,12 @@ function fitCell(o) {
   const f = o.fit;
   if (!f || tierOf(o) === "checked") return '<span class="muted">—</span>';
   const parts = [];
-  if (f.sn) parts.push(`<span title="best SN template: ${f.sn}, z = ${f.sn_z}">${f.sn_cls}${f.p_cls != null ? ` <span class="muted">${Math.round(100 * f.p_cls)}%</span>` : ""}</span>`);
-  if (f.z != null && f.z_source === "TNS") parts.push(f.tns_ok === true
+  if (f.sn) parts.push(tierOf(o) === "measured"
+    ? `<span title="best SN template: ${f.sn}, z = ${f.sn_z}">${f.sn_cls}${f.p_cls != null ? ` <span class="muted">${Math.round(100 * f.p_cls)}%</span>` : ""}</span>`
+    : `<span class="q" title="best SN template: ${f.sn}, z = ${f.sn_z}; ${o.tier_reason || "not confirmed"}">${f.sn_cls}?</span>`);
+  // with a SN template match, its redshift is the one to show: the host-galaxy fit is not validated
+  if (f.sn && f.z_source !== "TNS") parts.push(`<span class="muted" title="redshift of the SN template match">z ${(+f.sn_z).toFixed(2)}</span>`);
+  else if (f.z != null && f.z_source === "TNS") parts.push(f.tns_ok === true
     ? `<span class="muted" title="host fitted at the TNS z; the free-z fit agrees">TNS z ✓</span>`
     : f.tns_ok === false ? `<span class="q" title="host fitted at the TNS z; the free-z fit prefers another redshift">TNS z ✗</span>`
     : `<span class="muted" title="host fitted at the TNS z; host redshift fits are not yet validated">TNS z</span>`);

@@ -70,6 +70,17 @@ TNS_MATCH_DZ = 0.02        # our free-z host fit must land within this x (1+z) o
 # recovered the TNS redshift for 1 of the 17 hosts that have one (2021lvk, S/N ~740, and 2025ixn, S/N 250,
 # among the failures). Set True once template_match.py's host fit recovers known redshifts.
 HOST_Z_VALIDATED = False
+# A supernova type from our template match counts as measured only when something independent backs it: a TNS
+# classification of the same class, or a transient bright enough (discovery mag <= this) that host light leaking
+# into the point source does not dominate. 2026anif (23.8 mag, no TNS type) is the case this keeps out.
+MAX_UNVALIDATED_DISCMAG = 21.0
+TNS_CLASS = {"Ia": ("SN Ia",), "II": ("SN II", "SN IIP", "SN IIL"), "IIb": ("SN IIb",), "IIn": ("SN IIn",),
+             "Ibc": ("SN Ib", "SN Ic", "SN Ib/c", "SN Ic-BL")}
+
+
+def tns_agrees(cls: str, tns_type: str) -> bool:
+    t = tns_type.split("[")[0].strip()
+    return any(t == a or (a == "SN Ia" and t.startswith("SN Ia-")) for a in TNS_CLASS.get(cls, ()))
 
 
 def tier(rec: dict, match: dict | None) -> tuple[str, str]:
@@ -87,7 +98,15 @@ def tier(rec: dict, match: dict | None) -> tuple[str, str]:
     h = (match or {}).get("host") or {}
     tns_type = rec.get("type") or ""
     if f.get("sn") and (not tns_type or tns_type.startswith("SN")):
-        return "measured", f"SN {f['sn_cls']} from the transient spectrum"
+        if tns_type and tns_agrees(f["sn_cls"], tns_type):
+            return "measured", f"SN {f['sn_cls']} from the transient spectrum, as TNS classifies it"
+        dm = rec.get("discmag")
+        if not tns_type and dm is not None and dm <= MAX_UNVALIDATED_DISCMAG:
+            return "measured", f"SN {f['sn_cls']} from the transient spectrum (bright transient, {dm:.1f} mag)"
+        if not tns_type:
+            return "spectrum", (f"SN {f['sn_cls']} candidate (z ~ {f['sn_z']:.2f}): template match on a faint transient, "
+                                "not independently confirmed")
+        return "spectrum", f"our template match (SN {f['sn_cls']}) disagrees with the TNS type {tns_type}"
     # "consistent with TNS" (tns_consistent) is judged with errors inflated by chi2r, so a fit that describes
     # nothing (chi2r ~ 1e5) is consistent with any redshift: ask instead that the free fit finds the TNS z
     if not HOST_Z_VALIDATED:

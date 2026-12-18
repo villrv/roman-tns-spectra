@@ -16,7 +16,7 @@ function header(o) {
   const facts = el("div", { class: "facts" });
   facts.innerHTML = `
     <span>Type <b>${o.type || "unclassified"}</b></span>
-    <span>z <b>${fmt.z(o.z)}</b>${o.z == null && o.fit?.z != null ? ` · Roman fit <b>${fmt.z(o.fit.z)}</b>${o.fit.reliable ? "" : " (uncertain)"}` : ""}</span>
+    <span>z <b>${fmt.z(o.z)}</b>${o.z == null && o.fit?.sn ? ` · SN template match <b>${fmt.z(o.fit.sn_z)}</b> (${o.fit.sn_cls}${o.tier === "measured" ? "" : ", unconfirmed"})` : o.z == null && o.fit?.z != null ? ` · Roman fit <b>${fmt.z(o.fit.z)}</b>${o.fit.reliable ? "" : " (uncertain)"}` : ""}</span>
     <span>Discovered <b>${o.discdate}</b>${o.discmag != null ? ` at <b>${(+o.discmag).toFixed(1)}</b> mag` : ""}${o.group ? ` by ${o.group}` : ""}${o.roman ? ` · discovered by <b>Roman WFI</b>${o.roman.internal_name ? ` as <span class="mono">${o.roman.internal_name}</span>` : ""}` : ""}</span>
     <span class="mono">${hms(o.ra, o.dec)}</span>
     <span>Roman epoch <b>${fmt.phase(o.phase_min, o.phase_max)}</b></span>
